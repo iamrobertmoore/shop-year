@@ -203,6 +203,9 @@ The file input for a visitor's own orders: 2px dashed magenta border, chart pape
 ### Data table
 Tabular figures at 1rem; 2px ink rule above, uppercase tracked 0.8rem headers over a 1px ink rule, rows divided by Faint Hairline. Scrolls horizontally inside its wrapper on narrow screens.
 
+### Workings and the question box
+SQL is shown as evidence, never decoration: monospace 0.88rem/1.55 on Far Shallow Water with a Shallow Water hairline, scrolling sideways rather than wrapping, followed by its rows in the Data table. "How these were worked out" and "The query that answered it" are disclosure panels between a 2px ink rule and a 1px ink rule, with a bold 1.2rem summary and a magenta marker. The question box is one 1.2rem serif input with a square white field and a 1px ink border beside the primary Ask button (stacked on phones), example questions as magenta text links underneath, then the reply: the question in uppercase tracked small caps, the answer at clamp(1.35rem, 2.4vw, 1.75rem) capped at 40ch, and the query panel open below it.
+
 ### Harbour chart (signature)
 The canvas chart drawn in `src/chart.ts`: paper sea, 10 degree graticule, two-band shallow water (22px far, 10px near, narrowing to 30% as the chart zooms out, islets dropped at ocean scale), buff land with a 0.7px ink coast, magenta great-circle courses bowed slightly on short coastal runs, a magenta compass rose (outer ring, inner ring at 82%, degree ticks every 10, four-point star with a solid north point), and the neatline. The year plays over 16 seconds; each course draws over 2.2 days of chart time; the camera eases to fit every delivered parcel over 1400ms with a quartic ease-out. The neatline's degree step (0.5 to 20 degrees) is re-chosen every frame so it re-letters as the camera moves.
 
