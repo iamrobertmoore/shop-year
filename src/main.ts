@@ -235,8 +235,9 @@ const clip = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).rep
 
 let cardUrl = ''
 let cardRun = 0
+let cardShown = 0
 async function renderCard(v: View, status = '') {
-  // Draws can overlap (the plain card first, then the one with the picture); only the latest may land.
+  // Draws can overlap (the plain card first, then the one with the picture). Each may land, but never over a newer one.
   const run = ++cardRun
   const figure = $('card-figure')
   const picture = v.card ? await loadImage(v.card) : null
@@ -252,7 +253,8 @@ async function renderCard(v: View, status = '') {
     picture,
   })
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
-  if (!blob || run !== cardRun) return
+  if (!blob || run < cardShown) return
+  cardShown = run
   if (cardUrl) URL.revokeObjectURL(cardUrl)
   cardUrl = URL.createObjectURL(blob)
   let img = figure.querySelector('img')
