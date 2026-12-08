@@ -93,13 +93,28 @@ export class HarbourChart {
     const overlays = safe && safe.width < this.w * 0.6
     const wide = bounds[1][0] - bounds[0][0] > 25
     // On phones the home-waters inset takes the bottom of the chart, so the world sits above it.
-    const bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : this.w < 600 && wide ? this.insetRect().h * 0.55 : 0
+    let bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : this.w < 600 && wide ? this.insetRect().h * 0.55 : 0
     // Long ocean courses arc north of their ends on a Mercator chart: leave headroom for them.
     const headroom = bounds[1][0] - bounds[0][0] > 40 ? this.h * (this.w < 600 ? 0.08 : 0.15) : 0
-    return geoMercator().fitExtent(
+    const fit = () => geoMercator().fitExtent(
       [[pad, pad + 18 + headroom], [this.w - pad, this.h - pad - bottom]],
       { type: 'MultiPoint', coordinates: [bounds[0], bounds[1], [bounds[0][0], bounds[1][1]], [bounds[1][0], bounds[0][1]]] },
     )
+    let proj = fit()
+    // On phones the inset overlays the chart: lift the world until no parcel ends underneath it.
+    if (!overlays && this.w < 600 && wide) {
+      const r = this.insetRect()
+      const under = (pr: GeoProjection) => this.o.parcels.some((p) => {
+        if (p.lng === null || p.lat === null) return false
+        const [x, y] = pr([p.lng, p.lat])!
+        return x > r.x - 8 && x < r.x + r.w + 8 && y > r.y - 8 && y < r.y + r.h + 8
+      })
+      for (let i = 0; i < 12 && under(proj); i++) {
+        bottom += 8
+        proj = fit()
+      }
+    }
+    return proj
   }
 
   private resize() {
@@ -114,6 +129,8 @@ export class HarbourChart {
 
   private lastProgress = 1
   private ends: [number, number][] = []
+  /** Points along every course drawn on the main chart, so the rose can keep off them. */
+  private paths: [number, number][] = []
   private collectEnds = true
 
   play() {
@@ -174,13 +191,21 @@ export class HarbourChart {
 
     this.drawBase(proj, path, zoom > 3)
     const miles = this.drawCourses(proj, shownPlaced, day, current, finished)
+    const phone = this.w < 600
+    const inset = spanLng > 25 ? this.insetRect() : null
+    const safe = this.o.safeArea()
+    const insetBox: Box[] = inset ? [{ x: inset.x - 6, y: inset.y - 6, w: inset.w + 12, h: inset.h + 12 }] : []
     // Places already lettered: the rose keeps clear of them.
     const taken: Box[] = [this.labelBox('WHITSTABLE', hx, hy + 13, '700 12px Spectral, Georgia, serif')]
     if (spanLng > 40) {
-      const size = this.w < 600 ? 11 : 15
-      for (const at of [[-36, 34], [-38, 24], [-42, 30], [-45, 36], [-30, 40]] as [number, number][]) {
-        const box = this.waterName(proj, at, 'NORTH ATLANTIC OCEAN', size)
-        if (box) { taken.push(box); break }
+      // On a phone the basin is narrow, so the name breaks over lines as charts letter it.
+      const forms = phone ? [['NORTH ATLANTIC OCEAN', 11], ['NORTH ATLANTIC\nOCEAN', 10], ['NORTH\nATLANTIC\nOCEAN', 10]] as const : [['NORTH ATLANTIC OCEAN', 15]] as const
+      const spots: [number, number][] = phone ? [[-38, 28], [-42, 32], [-35, 34], [-45, 26], [-32, 30], [-40, 38], [-55, 30], [-58, 27], [-52, 33], [-60, 31]] : [[-36, 34], [-38, 24], [-42, 30], [-45, 36], [-30, 40]]
+      named: for (const [text, size] of forms) {
+        for (const at of spots) {
+          const box = this.waterName(proj, at, text, size, [...taken, ...insetBox])
+          if (box) { taken.push(box); break named }
+        }
       }
     }
     else {
@@ -189,23 +214,25 @@ export class HarbourChart {
     }
 
     // A compass rose in open water, clear of home, the cartouche and the inset, as on a real chart.
-    const inset = spanLng > 25 ? this.insetRect() : null
-    const safe = this.o.safeArea()
-    const r = this.w < 600 ? 20 : Math.max(22, Math.min(52, this.w * 0.032))
-    const spots: [number, number][] = [[-40, 47], [-46, 33], [-30, 55], [-12.5, 48.5], [-25, 12], [-22, -2], [-52, 38], [-100, -12], [-110, 8]]
-    for (const spot of spots) {
-      const [rx, ry] = proj(spot)!
-      const inFrame = rx > r + 30 && rx < this.w - r - 30 && ry > r + 40 && ry < this.h - r - 30
-      const clearHome = Math.hypot(rx - hx, ry - hy) > r + (this.w < 600 ? 60 : 120)
-      const clearInset = !inset || rx + r < inset.x - 12 || ry + r < inset.y - 12 || rx - r > inset.x + inset.w + 12
-      const clearCartouche = !safe || safe.width > this.w * 0.6 || rx - r > safe.left + safe.width + 16 || ry + r < this.h - safe.height - 40
-      const clearLettering = taken.every((b) => rx + r + 8 < b.x || rx - r - 8 > b.x + b.w || ry + r + 8 < b.y || ry - r - 8 > b.y + b.h)
-      const clearEnds = this.ends.every(([ex, ey]) => Math.hypot(ex - rx, ey - ry) > r + 10)
-      const wet = Array.from({ length: 9 }, (_, i) => i === 8 ? [rx, ry] : [rx + r * Math.cos(i * Math.PI / 4), ry + r * Math.sin(i * Math.PI / 4)])
-        .every(([x, y]) => !this.onLand(proj, x, y))
-      if (inFrame && clearHome && clearInset && clearCartouche && clearLettering && clearEnds && wet) {
-        this.compassRose(rx, ry, r)
-        break
+    // A smaller rose is tried before giving up, so a narrow chart still carries one.
+    const full = phone ? 20 : Math.max(22, Math.min(52, this.w * 0.032))
+    const spots: [number, number][] = [[-40, 47], [-46, 33], [-30, 55], [-12.5, 48.5], [-35, 42], [-48, 40], [-28, 47], [-52, 30], [-25, 12], [-22, -2], [-105, 8], [-110, 12], [-100, 4], [-30, 60], [-35, 60], [-25, 60]]
+    rose: for (const r of [full, full * 0.85, Math.min(full, 14)]) {
+      for (const spot of spots) {
+        const [rx, ry] = proj(spot)!
+        const inFrame = rx > r + 30 && rx < this.w - r - 30 && ry > r + 40 && ry < this.h - r - 30
+        const clearHome = Math.hypot(rx - hx, ry - hy) > r + (phone ? 40 : 120)
+        const clearInset = !inset || rx + r < inset.x - 12 || ry + r < inset.y - 12 || rx - r > inset.x + inset.w + 12
+        const clearCartouche = !safe || safe.width > this.w * 0.6 || rx - r > safe.left + safe.width + 16 || ry + r < this.h - safe.height - 40
+        const clearLettering = taken.every((b) => rx + r + 8 < b.x || rx - r - 8 > b.x + b.w || ry + r + 8 < b.y || ry - r - 8 > b.y + b.h)
+        const clearEnds = this.ends.every(([ex, ey]) => Math.hypot(ex - rx, ey - ry) > r + 10)
+        const clearCourses = this.paths.every(([px, py]) => Math.hypot(px - rx, py - ry) > r + 4)
+        const wet = Array.from({ length: 9 }, (_, i) => i === 8 ? [rx, ry] : [rx + r * Math.cos(i * Math.PI / 4), ry + r * Math.sin(i * Math.PI / 4)])
+          .every(([x, y]) => !this.onLand(proj, x, y))
+        if (inFrame && clearHome && clearInset && clearCartouche && clearLettering && clearEnds && clearCourses && wet) {
+          this.compassRose(rx, ry, r)
+          break rose
+        }
       }
     }
 
@@ -258,11 +285,12 @@ export class HarbourChart {
     const ctx = this.ctx
     const home = [this.o.home.lng, this.o.home.lat] as [number, number]
     let miles = 0
-    if (this.collectEnds) this.ends = []
+    if (this.collectEnds) { this.ends = []; this.paths = [] }
     for (const p of list) {
       const drawT = Math.min(1, (day - dayOfYear(p.date)) / 2.2)
       miles += (p.miles ?? 0) * easeOut(drawT)
       const pts = this.course(proj, home, [p.lng!, p.lat!], easeOut(drawT))
+      if (this.collectEnds) this.paths.push(...pts)
       ctx.beginPath()
       pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       const live = !finished && p === current
@@ -288,8 +316,8 @@ export class HarbourChart {
 
   private insetRect() {
     const phone = this.w < 600
-    const w = phone ? Math.round(this.w * 0.42) : Math.round(Math.min(300, Math.max(220, this.w * 0.2)))
-    const h = Math.round(w * 1.22)
+    const w = phone ? Math.round(this.w * 0.36) : Math.round(Math.min(300, Math.max(220, this.w * 0.2)))
+    const h = Math.round(w * (phone ? 1.12 : 1.22))
     const edge = phone ? 26 : 34
     return { x: this.w - edge - w, y: this.h - edge - h, w, h }
   }
@@ -342,26 +370,36 @@ export class HarbourChart {
   }
 
   /** Sea names in spaced italic, as charts letter water. */
-  private waterName(proj: GeoProjection, at: [number, number], text: string, size: number) {
+  private waterName(proj: GeoProjection, at: [number, number], text: string, size: number, avoid: Box[] = []): Box | null {
     const [x, y] = proj(at)!
     if (x < 60 || x > this.w - 60 || y < 50 || y > this.h - 40) return null
     const ctx = this.ctx
     ctx.font = `italic 400 ${size}px Spectral, Georgia, serif`
-    ctx.letterSpacing = text === text.toUpperCase() ? '0.32em' : '0.08em'
-    const half = ctx.measureText(text).width / 2
-    const dry = Array.from({ length: 11 }, (_, i) => x - half + (i / 10) * half * 2)
-      .some((px) => [y - size * 0.6, y, y + size * 0.6].some((py) => this.onLand(proj, px, py)))
-    if (x - half < 34 || x + half > this.w - 34 || dry) {
+    const lines = text.split('\n')
+    // Stacked names close their tracking a little, as a narrow basin is lettered by hand.
+    ctx.letterSpacing = text !== text.toUpperCase() ? '0.08em' : lines.length > 1 ? '0.22em' : '0.32em'
+    const lead = size * 1.45
+    const half = Math.max(...lines.map((l) => ctx.measureText(l).width)) / 2
+    const top = y - ((lines.length - 1) * lead) / 2
+    const box = { x: x - half, y: top - size * 0.7, w: half * 2, h: (lines.length - 1) * lead + size * 1.4 }
+    const dry = lines.some((l, i) => {
+      const lh = ctx.measureText(l).width / 2
+      const ly = top + i * lead
+      return Array.from({ length: 11 }, (_, k) => x - lh + (k / 10) * lh * 2)
+        .some((px) => [ly - size * 0.6, ly, ly + size * 0.6].some((py) => this.onLand(proj, px, py)))
+    })
+    const blocked = avoid.some((b) => !(box.x + box.w < b.x || box.x > b.x + b.w || box.y + box.h < b.y || box.y > b.y + b.h))
+    if (x - half < 34 || x + half > this.w - 34 || box.y < 40 || box.y + box.h > this.h - 30 || dry || blocked) {
       ctx.letterSpacing = '0px'
       return null
     }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#4f6b7a'
-    ctx.fillText(text, x, y)
+    lines.forEach((l, i) => ctx.fillText(l, x, top + i * lead))
     ctx.letterSpacing = '0px'
     ctx.textAlign = 'left'
-    return { x: x - half, y: y - size * 0.7, w: half * 2, h: size * 1.4 }
+    return box
   }
 
   /** True when a canvas point falls on land (islets ignored). */

@@ -166,7 +166,7 @@ The first viewport is a full-bleed canvas chart (100svh, minimum 560px). The tit
 
 Below the chart, sections share one column: max-width 72rem, side padding clamp(1.5rem, 5vw, 4rem), top padding clamp(4rem, 9vw, 7rem). The ledger is an auto-fit grid of minimum 16rem columns; the soundings strip is a fixed 12-column grid, one column per month.
 
-At 760px and below, the chart becomes a 62svh band (minimum 340px) and the cartouche drops out of the chart to sit beneath it in normal flow, with 1.25rem side margins. The inset shrinks to 44% of the width.
+At 760px and below, the chart becomes a roughly square band, clamp(320px, 96vw, 62svh), so no empty southern ocean pads it out, and the cartouche drops out of the chart to sit beneath it in normal flow, with 1.25rem side margins. The inset shrinks to 36% of the width. On a phone the ocean name breaks over lines (NORTH / ATLANTIC / OCEAN) rather than cross land, and the compass rose steps down in size before it gives up a spot. The rose keeps off every course line, and on phones the world is lifted until no parcel ends under the inset.
 
 ## Elevation & Depth
 

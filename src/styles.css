@@ -189,7 +189,8 @@ footer p { margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--ink); }
 /* Phones: the chart above, the cartouche below it. */
 @media (max-width: 760px) {
   .chart { height: auto; min-height: 0; }
-  #chart { position: relative; height: 62svh; min-height: 340px; }
+  /* Roughly square: tall enough for the year, short enough that no empty southern ocean pads it out. */
+  #chart { position: relative; height: clamp(320px, 96vw, 62svh); min-height: 0; }
   .cartouche { position: relative; left: auto; bottom: auto; width: auto; margin: 0 1.25rem; outline-offset: 4px; }
   .soundings .month b { letter-spacing: 0; }
 }
