@@ -8,3 +8,8 @@ dist/
 # Real order exports never enter the repo
 *Orders*.csv
 *orders*.csv
+
+# Impeccable working files
+.impeccable/sketches/
+.impeccable/review/
+.impeccable/mocks/

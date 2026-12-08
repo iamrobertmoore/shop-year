@@ -1,17 +1,64 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Shop Year</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Shop Year: every parcel I posted in 2026</title>
     <meta name="description" content="Drop in your orders. See how far your work travelled this year." />
+    <meta name="theme-color" content="#f7f8f4" />
+    <link rel="preload" href="/fonts/spectral-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/spectral-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <main>
-      <h1>Shop Year</h1>
-      <p>Drop in your orders. See how far your work travelled this year.</p>
-      <p>Coming soon.</p>
+      <section class="chart" aria-labelledby="title">
+        <canvas id="chart" aria-hidden="true"></canvas>
+        <div class="cartouche" id="cartouche">
+          <h1 id="title">
+            <span class="miles"><span id="miles" data-final="">0</span> miles</span>
+            <span class="rest">of curtain poles and holdbacks, posted from my workshop in Whitstable in 2026.</span>
+          </h1>
+          <p class="log" aria-live="off"><span id="plotting">Plotting the year</span></p>
+          <div class="actions">
+            <a class="action" href="#your-shop">Chart your own shop</a>
+            <button class="replay" id="replay" type="button">Play the year again</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">Notes on this chart</h2>
+        <dl class="ledger" id="ledger"></dl>
+        <div class="soundings" id="soundings" role="img"></div>
+        <p class="method">
+          Each parcel is placed by its town, using open place data, and measured as the crow flies from Whitstable.
+          One parcel had no town on it, so it is counted but not drawn.
+        </p>
+      </section>
+
+      <section class="yours" id="your-shop" aria-labelledby="yours-title">
+        <h2 id="yours-title">Chart your own shop</h2>
+        <p>Drop in your marketplace's orders export, as a CSV file.</p>
+        <p class="privacy">
+          Your file is read on this page. Only town, county, country, item, quantity and date are kept. Names, streets,
+          postcodes and order numbers never leave your computer.
+        </p>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept=".csv,text/csv" />
+          <span class="drop-main">Choose your orders file</span>
+          <span class="drop-sub">or drop it here</span>
+        </label>
+        <div class="result" id="result" aria-live="polite"></div>
+      </section>
     </main>
+    <footer>
+      <p>
+        Place data from <a href="https://www.geonames.org/">GeoNames</a>
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Coastlines from Natural Earth.
+        Built on Netlify.
+      </p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
