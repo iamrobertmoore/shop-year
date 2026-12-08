@@ -20,7 +20,7 @@ export interface ApiYear {
     longestStreak: { from: string; to: string; days: number; tied?: number } | null
     byMonth: number[]
     towns?: number
-    topTown?: { town: string; country: string; parcels: number } | null
+    topTown?: { town: string; country: string; parcels: number; tied?: number; level?: string[] } | null
     biggestParcel?: { town: string; country: string; date: string; items: number } | null
   }
   workings: Working[]

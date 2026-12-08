@@ -44,7 +44,7 @@ export interface YearStats {
   longestStreak: { from: string; to: string; days: number; tied: number } | null
   byMonth: number[]
   towns: number
-  topTown: { town: string; country: string; parcels: number } | null
+  topTown: { town: string; country: string; parcels: number; tied: number; level: string[] } | null
   biggestParcel: { town: string; country: string; date: string; items: number } | null
 }
 
@@ -185,11 +185,18 @@ WHERE year_id = ${id} AND town <> '' AND lat IS NOT NULL`,
     {
       key: 'topTown',
       label: 'The town that had the most parcels',
-      sql: `SELECT town, country, count(DISTINCT parcel)::int AS parcels
-FROM parcels
-WHERE year_id = ${id} AND town <> ''
-GROUP BY town, region, country
-ORDER BY parcels DESC, min(sale_date)
+      sql: `WITH towns AS (
+  SELECT town, country, count(DISTINCT parcel)::int AS parcels, min(sale_date) AS first
+  FROM parcels
+  WHERE year_id = ${id} AND town <> ''
+  GROUP BY town, region, country
+)
+SELECT town, country, parcels,
+       -- Every town level with the top one, so a tie is said as a tie
+       (SELECT count(*) FROM towns AS t WHERE t.parcels = towns.parcels)::int AS tied,
+       (SELECT string_agg(t.town, '|' ORDER BY t.first) FROM towns AS t WHERE t.parcels = towns.parcels) AS level
+FROM towns
+ORDER BY parcels DESC, first
 LIMIT 1`,
     },
     {
@@ -227,7 +234,9 @@ export function statsFromRows(rows: Partial<Record<keyof YearStats, Record<strin
     longestStreak: streak ? { from: String(streak.from), to: String(streak.to), days: Number(streak.days), tied: Number(streak.tied ?? 1) } : null,
     byMonth: Array.from({ length: 12 }, (_, i) => Number((rows.byMonth ?? []).find((r) => Number(r.month) === i + 1)?.parcels ?? 0)),
     towns: Number(first('towns')?.towns ?? 0),
-    topTown: top ? { town: String(top.town), country: String(top.country), parcels: Number(top.parcels) } : null,
+    topTown: top
+      ? { town: String(top.town), country: String(top.country), parcels: Number(top.parcels), tied: Number(top.tied ?? 1), level: String(top.level ?? top.town).split('|') }
+      : null,
     biggestParcel: big ? { town: String(big.town), country: String(big.country), date: String(big.date), items: Number(big.items) } : null,
   }
 }

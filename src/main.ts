@@ -63,13 +63,23 @@ function townFigures(parcels: ReturnType<typeof groupParcels>) {
     t.parcels++
     byTown.set(key, t)
   }
-  const top = [...byTown.values()].sort((a, b) => b.parcels - a.parcels || a.first.localeCompare(b.first))[0]
+  const ranked = [...byTown.values()].sort((a, b) => b.parcels - a.parcels || a.first.localeCompare(b.first))
+  const top = ranked[0]
+  const level = top ? ranked.filter((t) => t.parcels === top.parcels).map((t) => t.town) : []
   const big = [...parcels].sort((a, b) => b.items - a.items || a.date.localeCompare(b.date))[0]
   return {
     towns: byTown.size,
-    topTown: top ? { town: top.town, country: top.country, parcels: top.parcels } : null,
+    topTown: top ? { town: top.town, country: top.country, parcels: top.parcels, tied: level.length, level } : null,
     biggestParcel: big ? { town: big.town || big.region, country: big.country, date: big.date, items: big.items } : null,
   }
+}
+
+/** "London, 6 of them", or for a tie "York and Manchester, 7 each". */
+function townsLevel(t: { town: string; parcels: number; tied?: number; level?: string[] }) {
+  const level = t.level?.length ? t.level : [t.town]
+  if (level.length < 2) return `${t.town}, ${t.parcels} of them`
+  const named = level.length > 3 ? `${level.slice(0, 2).join(', ')} and ${level.length - 2} more` : `${level.slice(0, -1).join(', ')} and ${level.at(-1)}`
+  return `${named}, ${t.parcels} each`
 }
 
 /** Metres of pole, when the listing's variations give lengths in centimetres. */
@@ -196,7 +206,10 @@ function renderLedger(v: View) {
     rows.push(['Most made', `${list}${metres ? `, ${nf.format(metres)} metres of pole in all` : ''}.`])
   } else rows.push(['Pieces', `${nf.format(s.items)} in ${nf.format(s.parcels)} parcels.`])
   if (s.topTown && s.topTown.parcels > 1)
-    rows.push(['Most parcels', `${s.topTown.town}, ${s.topTown.parcels} of them${s.towns ? `, out of ${nf.format(s.towns)} towns in all` : ''}.`])
+    rows.push([
+      (s.topTown.tied ?? 1) > 1 ? 'Joint most parcels' : 'Most parcels',
+      `${townsLevel(s.topTown)}${s.towns ? `, out of ${nf.format(s.towns)} towns in all` : ''}.`,
+    ])
   if (s.biggestParcel && s.biggestParcel.items > 1)
     rows.push(['Biggest parcel', `${s.biggestParcel.items} pieces to ${s.biggestParcel.town}, on ${longDate(s.biggestParcel.date)}.`])
   // A busy day or a run of days is worth a line only when it is big enough to say something; a tie is said as one.
@@ -551,9 +564,7 @@ async function showTotals() {
     const t = (await res.json()) as { shops: number; parcels: number; miles: number; countries: number; sql: string }
     if (!t.shops) return
     $('totals-line').textContent =
-      t.shops === 1
-        ? `So far one shop has charted its year here: ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries.`
-        : `So far ${nf.format(t.shops)} shops have charted their years here: ${nf.format(t.parcels)} parcels between them, ${nf.format(t.miles)} miles, to ${t.countries} countries.`
+      `Every real shop on the site, added up in one query: ${t.shops === 1 ? 'one shop so far' : `${nf.format(t.shops)} shops`}, ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries. Years made from the made-up sample file are left out.`
     $('totals-sql').textContent = t.sql
     $('totals').hidden = false
   } catch {
