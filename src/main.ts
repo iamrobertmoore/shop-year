@@ -107,7 +107,7 @@ async function readFile(file: File) {
         <thead><tr><th>Date</th><th>Town</th><th>County or state</th><th>Country</th><th>Item</th><th>Qty</th></tr></thead>
         <tbody>${head.map((r) => `<tr><td>${r.date}</td><td>${escapeHtml(r.town)}</td><td>${escapeHtml(r.region)}</td><td>${escapeHtml(r.country)}</td><td>${escapeHtml(r.item.slice(0, 48))}</td><td>${r.quantity}</td></tr>`).join('')}</tbody>
       </table></div>
-      <p class="next">Plotting your own chart is being finished this week.</p>`
+      <p class="next">That is the whole of what would be kept. Plotting it as your own chart is the next step.</p>`
   } catch (e) {
     result.innerHTML = `<p class="error">${escapeHtml(e instanceof Error ? e.message : 'That file could not be read.')} Check it is the orders export, saved as CSV.</p>`
   }

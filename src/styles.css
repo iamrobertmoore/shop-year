@@ -145,7 +145,7 @@ h2 {
 .month b { margin-top: 0.4rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; }
 .method { margin: 1.75rem 0 0; max-width: 65ch; font-style: italic; color: var(--ink-soft); }
 
-/* Chart your own shop */
+/* Try your own orders */
 .yours { padding-top: clamp(2.5rem, 6vw, 5rem); }
 .yours > p { max-width: 60ch; margin: 0 0 0.75rem; }
 .privacy { color: var(--ink-soft); }

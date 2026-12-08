@@ -1,4 +1,4 @@
-import { geoGraticule10, geoInterpolate, geoMercator, geoPath, type GeoProjection } from 'd3-geo'
+import { geoArea, geoContains, geoGraticule10, geoInterpolate, geoMercator, geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Topology } from 'topojson-specification'
 import landTopo from 'world-atlas/land-50m.json'
@@ -12,9 +12,22 @@ const LAND = '#e6cf8f'
 const MAGENTA = '#c2185b'
 const GRID = 'rgba(21, 21, 21, 0.12)'
 
-const land = feature(landTopo as unknown as Topology, (landTopo as unknown as Topology).objects.land)
+const land = feature(landTopo as unknown as Topology, (landTopo as unknown as Topology).objects.land) as unknown as GeoJSON.FeatureCollection | GeoJSON.Feature
+/** Land without islets: at ocean scale their shallow-water bands read as markers. */
+const bigLand: GeoJSON.MultiPolygon = (() => {
+  const polys: GeoJSON.Position[][][] = []
+  const feats = 'features' in land ? land.features : [land]
+  for (const f of feats) {
+    const g = f.geometry
+    const list = g.type === 'MultiPolygon' ? g.coordinates : g.type === 'Polygon' ? [g.coordinates] : []
+    for (const c of list) if (geoArea({ type: 'Polygon', coordinates: c }) > 6e-5) polys.push(c)
+  }
+  return { type: 'MultiPolygon', coordinates: polys }
+})()
+const UK_BOUNDS: Bounds = [[-6.4, 49.85], [2.1, 56.1]]
 
 type Bounds = [[number, number], [number, number]] // [[west, south], [east, north]]
+interface Box { x: number; y: number; w: number; h: number }
 
 export interface ChartOptions {
   canvas: HTMLCanvasElement
@@ -78,9 +91,11 @@ export class HarbourChart {
     const safe = this.o.safeArea()
     // Keep the courses clear of the cartouche when it overlays the chart.
     const overlays = safe && safe.width < this.w * 0.6
-    const bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : 0
+    const wide = bounds[1][0] - bounds[0][0] > 25
+    // On phones the home-waters inset takes the bottom of the chart, so the world sits above it.
+    const bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : this.w < 600 && wide ? this.insetRect().h * 0.55 : 0
     // Long ocean courses arc north of their ends on a Mercator chart: leave headroom for them.
-    const headroom = bounds[1][0] - bounds[0][0] > 40 ? this.h * 0.15 : 0
+    const headroom = bounds[1][0] - bounds[0][0] > 40 ? this.h * (this.w < 600 ? 0.08 : 0.15) : 0
     return geoMercator().fitExtent(
       [[pad, pad + 18 + headroom], [this.w - pad, this.h - pad - bottom]],
       { type: 'MultiPoint', coordinates: [bounds[0], bounds[1], [bounds[0][0], bounds[1][1]], [bounds[1][0], bounds[0][1]]] },
@@ -98,6 +113,8 @@ export class HarbourChart {
   }
 
   private lastProgress = 1
+  private ends: [number, number][] = []
+  private collectEnds = true
 
   play() {
     cancelAnimationFrame(this.raf)
@@ -150,75 +167,218 @@ export class HarbourChart {
     const path = geoPath(proj, ctx)
     const zoom = proj.scale() / 1000
 
-    // Sea, graticule, shallow-water bands, land, coast.
+    const finished = progress >= 1
+    const home = [this.o.home.lng, this.o.home.lat] as [number, number]
+    const [hx, hy] = proj(home)!
+    const spanLng = this.camera[1][0] - this.camera[0][0]
+
+    this.drawBase(proj, path, zoom > 3)
+    const miles = this.drawCourses(proj, shownPlaced, day, current, finished)
+    // Places already lettered: the rose keeps clear of them.
+    const taken: Box[] = [this.labelBox('WHITSTABLE', hx, hy + 13, '700 12px Spectral, Georgia, serif')]
+    if (spanLng > 40) {
+      const size = this.w < 600 ? 11 : 15
+      for (const at of [[-36, 34], [-38, 24], [-42, 30], [-45, 36], [-30, 40]] as [number, number][]) {
+        const box = this.waterName(proj, at, 'NORTH ATLANTIC OCEAN', size)
+        if (box) { taken.push(box); break }
+      }
+    }
+    else {
+      this.waterName(proj, [-2.2, 50.05], 'The Channel', 13)
+      this.waterName(proj, [3.2, 55.4], 'North Sea', 13)
+    }
+
+    // A compass rose in open water, clear of home, the cartouche and the inset, as on a real chart.
+    const inset = spanLng > 25 ? this.insetRect() : null
+    const safe = this.o.safeArea()
+    const r = this.w < 600 ? 20 : Math.max(22, Math.min(52, this.w * 0.032))
+    const spots: [number, number][] = [[-40, 47], [-46, 33], [-30, 55], [-12.5, 48.5], [-25, 12], [-22, -2], [-52, 38], [-100, -12], [-110, 8]]
+    for (const spot of spots) {
+      const [rx, ry] = proj(spot)!
+      const inFrame = rx > r + 30 && rx < this.w - r - 30 && ry > r + 40 && ry < this.h - r - 30
+      const clearHome = Math.hypot(rx - hx, ry - hy) > r + (this.w < 600 ? 60 : 120)
+      const clearInset = !inset || rx + r < inset.x - 12 || ry + r < inset.y - 12 || rx - r > inset.x + inset.w + 12
+      const clearCartouche = !safe || safe.width > this.w * 0.6 || rx - r > safe.left + safe.width + 16 || ry + r < this.h - safe.height - 40
+      const clearLettering = taken.every((b) => rx + r + 8 < b.x || rx - r - 8 > b.x + b.w || ry + r + 8 < b.y || ry - r - 8 > b.y + b.h)
+      const clearEnds = this.ends.every(([ex, ey]) => Math.hypot(ex - rx, ey - ry) > r + 10)
+      const wet = Array.from({ length: 9 }, (_, i) => i === 8 ? [rx, ry] : [rx + r * Math.cos(i * Math.PI / 4), ry + r * Math.sin(i * Math.PI / 4)])
+        .every(([x, y]) => !this.onLand(proj, x, y))
+      if (inFrame && clearHome && clearInset && clearCartouche && clearLettering && clearEnds && wet) {
+        this.compassRose(rx, ry, r)
+        break
+      }
+    }
+
+    ctx.beginPath()
+    ctx.arc(hx, hy, 3.5, 0, Math.PI * 2)
+    ctx.fillStyle = INK
+    ctx.fill()
+    this.label('WHITSTABLE', hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
+    if (current && !finished && day - dayOfYear(current.date) > 2) this.placeName(proj, current)
+    if (inset) {
+      this.collectEnds = false
+      this.drawInset(inset, shownPlaced, day, current, finished)
+      this.collectEnds = true
+    }
+    this.neatline(proj)
+    this.o.onTick({ shown, current, date: shown.at(-1)?.date ?? '', miles, done: progress >= 1 && this.cameraT >= 1 })
+  }
+
+  private drawBase(proj: GeoProjection, path: ReturnType<typeof geoPath>, fineGrid: boolean) {
+    const ctx = this.ctx
     ctx.fillStyle = SEA
     ctx.fillRect(0, 0, this.w, this.h)
     ctx.beginPath()
-    path(zoom > 3 ? geoGraticule10Fine() : geoGraticule10())
+    path(fineGrid ? geoGraticule10Fine() : geoGraticule10())
     ctx.strokeStyle = GRID
     ctx.lineWidth = 0.6
     ctx.stroke()
+    // The shallow-water band narrows as the chart zooms out, and skips islets at ocean scale.
+    const k = Math.max(0.3, Math.min(1, proj.scale() / 1800))
     ctx.lineJoin = 'round'
     ctx.beginPath()
-    path(land)
+    path((k < 0.6 ? bigLand : land) as GeoPermissibleObjects)
     ctx.strokeStyle = SHALLOW_FAR
-    ctx.lineWidth = 22
+    ctx.lineWidth = 22 * k
     ctx.stroke()
     ctx.strokeStyle = SHALLOW
-    ctx.lineWidth = 10
+    ctx.lineWidth = 10 * k
     ctx.stroke()
+    ctx.beginPath()
+    path(land as GeoPermissibleObjects)
     ctx.fillStyle = LAND
     ctx.fill()
     ctx.strokeStyle = INK
     ctx.lineWidth = 0.7
     ctx.stroke()
+  }
 
-    // Courses: finished ones quiet, the one being plotted at full weight.
+  /** Courses: quiet while the year plays, the live one at full weight; all committed once the year is done. */
+  private drawCourses(proj: GeoProjection, list: Parcel[], day: number, current: Parcel | null, finished: boolean) {
+    const ctx = this.ctx
     const home = [this.o.home.lng, this.o.home.lat] as [number, number]
-    const [hx, hy] = proj(home)!
     let miles = 0
-    for (const p of shownPlaced) {
-      const age = day - dayOfYear(p.date)
-      const drawT = Math.min(1, age / 2.2)
+    if (this.collectEnds) this.ends = []
+    for (const p of list) {
+      const drawT = Math.min(1, (day - dayOfYear(p.date)) / 2.2)
       miles += (p.miles ?? 0) * easeOut(drawT)
       const pts = this.course(proj, home, [p.lng!, p.lat!], easeOut(drawT))
       ctx.beginPath()
       pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-      const live = p === current
+      const live = !finished && p === current
       ctx.strokeStyle = MAGENTA
-      ctx.globalAlpha = live ? 1 : 0.55
-      ctx.lineWidth = live ? 2.4 : 1.1
+      ctx.globalAlpha = live || finished ? 1 : 0.55
+      ctx.lineWidth = live ? 2.4 : finished ? 1.6 : 1.1
       ctx.stroke()
       ctx.globalAlpha = 1
       if (drawT >= 1) {
         const [x, y] = pts.at(-1)!
+        if (this.collectEnds) this.ends.push([x, y])
         ctx.beginPath()
-        ctx.arc(x, y, live ? 4.5 : 2.6, 0, Math.PI * 2)
+        ctx.arc(x, y, live ? 4.5 : finished ? 3 : 2.6, 0, Math.PI * 2)
         ctx.fillStyle = SEA
         ctx.fill()
         ctx.strokeStyle = MAGENTA
-        ctx.lineWidth = live ? 1.8 : 1.1
+        ctx.lineWidth = live ? 1.8 : finished ? 1.4 : 1.1
         ctx.stroke()
       }
     }
+    return miles
+  }
 
-    // Home port, and a compass rose out in open water as on a real chart.
+  private insetRect() {
+    const phone = this.w < 600
+    const w = phone ? Math.round(this.w * 0.42) : Math.round(Math.min(300, Math.max(220, this.w * 0.2)))
+    const h = Math.round(w * 1.22)
+    const edge = phone ? 26 : 34
+    return { x: this.w - edge - w, y: this.h - edge - h, w, h }
+  }
+
+  /** Inset plan of home waters, so the British parcels read one by one. */
+  private drawInset(r: { x: number; y: number; w: number; h: number }, list: Parcel[], day: number, current: Parcel | null, finished: boolean) {
+    const uk = list.filter((p) => p.lng! > UK_BOUNDS[0][0] && p.lng! < UK_BOUNDS[1][0] && p.lat! > UK_BOUNDS[0][1] && p.lat! < UK_BOUNDS[1][1])
+    if (!uk.length) return
+    const ctx = this.ctx
+    const titleH = 26
+    const proj = geoMercator().fitExtent(
+      [[r.x + 14, r.y + titleH + 6], [r.x + r.w - 14, r.y + r.h - 12]],
+      { type: 'MultiPoint', coordinates: [UK_BOUNDS[0], UK_BOUNDS[1]] },
+    )
+    ctx.save()
+    // Double rule, as the main cartouche.
+    ctx.fillStyle = SEA
+    ctx.fillRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 1
+    ctx.strokeRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10)
+    ctx.beginPath()
+    ctx.rect(r.x, r.y, r.w, r.h)
+    ctx.clip()
+    this.drawBase(proj, geoPath(proj, ctx), true)
+    this.drawCourses(proj, uk, day, current, finished)
+    const [hx, hy] = proj([this.o.home.lng, this.o.home.lat])!
     ctx.beginPath()
     ctx.arc(hx, hy, 3.5, 0, Math.PI * 2)
     ctx.fillStyle = INK
     ctx.fill()
-    this.label('WHITSTABLE', hx, hy, 'auto', '700 12px Spectral, Georgia, serif')
-    const r = Math.max(24, Math.min(54, this.w * 0.034))
-    for (const spot of [[-40, 47], [-12.5, 48.5]] as [number, number][]) {
-      const [rx, ry] = proj(spot)!
-      if (rx > r + 30 && rx < this.w - r - 30 && ry > r + 30 && ry < this.h - r - 30) {
-        this.compassRose(rx, ry, r)
-        break
-      }
+    this.waterName(proj, [-2.6, 50.1], 'The Channel', 11)
+    ctx.fillStyle = SEA
+    ctx.fillRect(r.x, r.y, r.w, titleH)
+    ctx.restore()
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2
+    ctx.strokeRect(r.x, r.y, r.w, r.h)
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(r.x, r.y + titleH)
+    ctx.lineTo(r.x + r.w, r.y + titleH)
+    ctx.stroke()
+    ctx.font = 'italic 600 13px Spectral, Georgia, serif'
+    ctx.fillStyle = INK
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.fillText(`Home waters, ${uk.length} parcels`, r.x + r.w / 2, r.y + titleH / 2 + 1)
+    ctx.textAlign = 'left'
+  }
+
+  /** Sea names in spaced italic, as charts letter water. */
+  private waterName(proj: GeoProjection, at: [number, number], text: string, size: number) {
+    const [x, y] = proj(at)!
+    if (x < 60 || x > this.w - 60 || y < 50 || y > this.h - 40) return null
+    const ctx = this.ctx
+    ctx.font = `italic 400 ${size}px Spectral, Georgia, serif`
+    ctx.letterSpacing = text === text.toUpperCase() ? '0.32em' : '0.08em'
+    const half = ctx.measureText(text).width / 2
+    const dry = Array.from({ length: 11 }, (_, i) => x - half + (i / 10) * half * 2)
+      .some((px) => [y - size * 0.6, y, y + size * 0.6].some((py) => this.onLand(proj, px, py)))
+    if (x - half < 34 || x + half > this.w - 34 || dry) {
+      ctx.letterSpacing = '0px'
+      return null
     }
-    if (current && progress < 1 && day - dayOfYear(current.date) > 2) this.placeName(proj, current)
-    this.neatline(proj)
-    this.o.onTick({ shown, current, date: shown.at(-1)?.date ?? '', miles, done: progress >= 1 && this.cameraT >= 1 })
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#4f6b7a'
+    ctx.fillText(text, x, y)
+    ctx.letterSpacing = '0px'
+    ctx.textAlign = 'left'
+    return { x: x - half, y: y - size * 0.7, w: half * 2, h: size * 1.4 }
+  }
+
+  /** True when a canvas point falls on land (islets ignored). */
+  private onLand(proj: GeoProjection, x: number, y: number) {
+    const p = proj.invert?.([x, y])
+    return !!p && geoContains(bigLand, p)
+  }
+
+  /** The box label() will letter, so other marks can keep clear of it. */
+  private labelBox(text: string, x: number, y: number, font: string): Box {
+    const ctx = this.ctx
+    ctx.font = font
+    ctx.letterSpacing = '0.12em'
+    const w = ctx.measureText(text).width
+    ctx.letterSpacing = '0px'
+    const right = x + 12 + w < this.w - 28
+    return { x: right ? x + 9 : x - 9 - w, y: y - 9, w, h: 16 }
   }
 
   /** A great-circle course, bowed slightly so short coastal runs still read as lines laid on a chart. */
@@ -347,12 +507,28 @@ export class HarbourChart {
     ctx.font = 'italic 400 11px Spectral, Georgia, serif'
     ctx.textBaseline = 'top'
     ctx.textAlign = 'center'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = SEA
+    ctx.lineWidth = 3.5
+    const letter = (t: string, x: number, y: number) => {
+      ctx.strokeText(t, x, y)
+      ctx.fillText(t, x, y)
+    }
     for (let lng = firstLng; lng <= lngAt(x1); lng += step) {
       const x = proj([lng, latAt(this.h / 2)])![0]
       if (x < x0 + 40 || x > x1 - 40) continue
-      ctx.fillText(`${Math.abs(lng)}°${lng < 0 ? 'W' : lng > 0 ? 'E' : ''}`, x, y0 + band + 4)
+      letter(`${Math.abs(lng)}°${lng < 0 ? 'W' : lng > 0 ? 'E' : ''}`, x, y0 + band + 4)
     }
     ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    const safe = this.o.safeArea()
+    const cartoucheTop = safe && safe.width < this.w * 0.6 ? this.h - safe.height - 70 : Infinity
+    for (let lat = firstLat; lat <= latAt(y0); lat += step) {
+      const y = proj([lngAt(this.w / 2), lat])![1]
+      if (y < y0 + 40 || y > y1 - 40 || y > cartoucheTop) continue
+      if (this.ends.some(([ex, ey]) => ex < x0 + band + 60 && Math.abs(ey - y) < 14)) continue
+      letter(`${Math.abs(lat)}°${lat < 0 ? 'S' : lat > 0 ? 'N' : ''}`, x0 + band + 4, y)
+    }
   }
 }
 
