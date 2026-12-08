@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- An answer lights up on the chart: its parcels drawn strong and named, the rest faded, the answer on the cartouche, the query one click away. The question box sits below the card.
+- The story is built from the year's moments (first parcel abroad, a town that came back, the longest quiet spell) and leaves the ledger's figures to the ledger.
+- The town with most parcels names every town level with it.
+- The line that adds up every shop says it counts real shops and leaves the sample out.
 - Ask the year a question. A text model through AI Gateway turns the question into one of a fixed set of query shapes (never SQL, never a number); the database runs it with every value bound as a parameter, scoped to that one year, and the page shows the answer, the SQL and its rows. A question asked before skips the model; only a hash of it is kept. A link can carry a question (`?ask=`).
 - The first card on the home page carries the drawn picture straight away.
 - Stronger figures, all in SQL: towns reached, the town with most parcels, the biggest parcel, and ties counted for the busiest day and longest run. Small peaks are no longer headline figures.
