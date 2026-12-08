@@ -19,8 +19,12 @@ describe('cleanSpec', () => {
     expect([s.monthFrom, s.monthTo]).toEqual([12, 12])
     expect(s.minMiles).toBe(0)
   })
-  it('shows one row for a total', () => {
+  it('shows one row for a total and at least five for a comparison', () => {
     expect(cleanSpec({ ...base, limit: 9 })!.limit).toBe(1)
+    expect(cleanSpec({ ...base, group: 'month', limit: 1 })!.limit).toBe(5)
+  })
+  it('reads the most parcels in a single parcel as the most items', () => {
+    expect(cleanSpec({ ...base, group: 'parcel', sort: 'parcels' })!.sort).toBe('items')
   })
 })
 
@@ -41,7 +45,7 @@ describe('buildAskQuery', () => {
   })
   it('orders and limits only when grouping', () => {
     expect(buildAskQuery(1, spec({})).sql).not.toContain('LIMIT')
-    expect(buildAskQuery(1, spec({ group: 'month', limit: 3 })).sql).toMatch(/ORDER BY parcels DESC, first\nLIMIT 3$/)
+    expect(buildAskQuery(1, spec({ group: 'month', limit: 7 })).sql).toMatch(/ORDER BY parcels DESC, first\nLIMIT 7$/)
   })
   it('refuses a year id that is not a whole number', () => {
     expect(() => buildAskQuery(Number.NaN, spec({}))).toThrow()
@@ -62,6 +66,9 @@ describe('answerFrom', () => {
     expect(answerFrom(spec({ group: 'parcel', sort: 'miles' }), [row('Costa Mesa, United States', 1, 6, 5497, '2026-05-02')])).toBe(
       'The furthest parcel went to Costa Mesa, United States, on 2 May: 5,497 miles.',
     )
+  })
+  it('does not say abroad when a place is named', () => {
+    expect(answerFrom(spec({ place: 'Italy', abroad: true }), [row('all', 3, 5, 2650)])).toBe('Parcels to Italy: 3 parcels, 5 items, 2,650 miles as the crow flies.')
   })
   it('says none when nothing matches', () => {
     expect(answerFrom(spec({ place: 'Mars' }), [])).toBe('None. No parcels to Mars this year.')

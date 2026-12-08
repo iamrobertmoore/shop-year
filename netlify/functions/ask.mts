@@ -2,7 +2,7 @@ import type { Config, Context } from '@netlify/functions'
 import { createHash } from 'node:crypto'
 import { SLUG_RE, envCap, errorResponse, jsonResponse, readQuestion, takeDailySlot } from '../lib/ai.ts'
 import {
-  MAX_QUESTION, UNANSWERABLE, answerFrom, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskRow, type AskSpec,
+  ASK_VERSION, MAX_QUESTION, UNANSWERABLE, answerFrom, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskRow, type AskSpec,
 } from '../lib/ask.ts'
 import { database } from '../lib/years.ts'
 
@@ -46,7 +46,7 @@ export default async (req: Request, context: Context) => {
   const yearId = Number(year.id)
 
   // Only a hash of the question is stored, so the words a visitor typed are never kept.
-  const key = createHash('sha256').update(normaliseQuestion(question)).digest('hex')
+  const key = createHash('sha256').update(`${ASK_VERSION}:${normaliseQuestion(question)}`).digest('hex')
   let spec: AskSpec | null = null
   let remembered = false
   try {

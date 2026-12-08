@@ -47,6 +47,8 @@ export const ASK_SCHEMA = {
 } as const
 
 export const MAX_QUESTION = 160
+/** Part of the key a question is remembered by, so a change to the prompt asks the model afresh. */
+export const ASK_VERSION = 2
 
 /** Lower case, single spaces, no trailing punctuation: the key a question is remembered by. */
 export function normaliseQuestion(q: string): string {
@@ -71,12 +73,15 @@ export function cleanSpec(raw: unknown): AskSpec | null {
   if (monthFrom === null && monthTo !== null) monthFrom = monthTo
   if (monthTo === null && monthFrom !== null) monthTo = monthFrom
   const group = r.group as Group
+  // A single parcel has one parcel in it, so "most" means most items.
+  const sort = group === 'parcel' && r.sort === 'parcels' ? 'items' : (r.sort as Sort)
   return {
     answerable: r.answerable === true,
     group,
-    sort: r.sort as Sort,
+    sort,
     direction: r.direction === 'asc' ? 'asc' : 'desc',
-    limit: group === 'none' ? 1 : (whole(r.limit, 1, 12) ?? 5),
+    // At least five rows, so the answer comes with its neighbours and a tie shows as a tie.
+    limit: group === 'none' ? 1 : Math.max(5, whole(r.limit, 1, 12) ?? 5),
     place: text(r.place),
     kind: text(r.kind),
     monthFrom,
@@ -189,8 +194,8 @@ export function describeFilters(spec: AskSpec): string {
   const parts: string[] = []
   if (spec.kind) parts.push(`with ${/s$/i.test(spec.kind) ? spec.kind : `${spec.kind}s`}`)
   if (spec.place) parts.push(`to ${spec.place}`)
-  if (spec.abroad === true) parts.push('abroad')
-  if (spec.abroad === false) parts.push('at home')
+  if (spec.abroad === true && !spec.place) parts.push('abroad')
+  if (spec.abroad === false && !spec.place) parts.push('at home')
   if (spec.monthFrom !== null && spec.monthTo !== null) {
     parts.push(
       spec.monthFrom === spec.monthTo
@@ -253,13 +258,13 @@ Each parcel has: a sale date, a town, a county or region, a country, the items i
 
 Fill in every field:
 - answerable: false if the question needs anything else (prices, money, buyers, reviews, postage costs, other shops, other years) or is not a question about these parcels. Then fill the other fields with group "none", sort "parcels", direction "desc", limit 1 and nulls.
-- group: "none" for one total; "parcel" to list single parcels (for "furthest", "biggest", "first"); "town", "region", "country", "month", "weekday", "day" or "kind" to compare those.
+- group: "none" for one total ("how many", "how far in all"); "parcel" to list single parcels (for "furthest", "biggest", "first"); "town", "region", "country", "month", "weekday", "day" or "kind" to compare those. "What did I send" or "what sold" means "kind".
 - sort: what "most" or "first" means: "parcels", "items", "miles" or "date". direction: "desc" for most, furthest, latest; "asc" for fewest, nearest, first.
 - limit: how many rows to show, 1 to 12. Use 1 when the question asks for a single answer, about 5 when it asks for a list.
 - place: a town, county, region or country named in the question, spelled exactly as in the lists below where it appears there, otherwise as asked. null if none.
 - kind: a kind of item named in the question, using the kind names below where one fits. null if none.
 - monthFrom and monthTo: months 1 to 12 when the question names a month, season or part of the year (summer is 6 to 8, winter is 12 to 2, Christmas is 11 to 12). Both null if none.
-- abroad: true for parcels outside ${input.home.country}, false for parcels inside it, null if the question does not say.
+- abroad: true when the question says abroad, overseas or international without naming a place; false when it says at home or in ${input.home.country} without naming a place; otherwise null.
 - minMiles and maxMiles: distance limits in miles if the question gives one, else null.
 
 Reply with the JSON object only.`
