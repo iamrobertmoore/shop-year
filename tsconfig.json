@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "test", "netlify/functions"]
+  "include": ["src", "test", "netlify/functions", "netlify/lib", "scripts"]
 }
