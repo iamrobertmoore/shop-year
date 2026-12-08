@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Shop Year: every parcel I posted in 2026</title>
     <meta name="description" content="Drop in your orders. See how far your work travelled this year." />
+    <meta property="og:title" content="Shop Year: every parcel I posted in 2026" />
+    <meta property="og:description" content="Drop in your orders. See how far your work travelled this year." />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f7f8f4" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/spectral-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/spectral-700-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
@@ -16,34 +21,88 @@
         <canvas id="chart" aria-hidden="true"></canvas>
         <div class="cartouche" id="cartouche">
           <h1 id="title">
-            <span class="miles"><span id="miles" data-final="">0</span> miles</span>
-            <span class="rest">of curtain poles and holdbacks, posted from my workshop in Whitstable in 2026.</span>
+            <span class="miles"><span id="miles">0</span> miles</span>
+            <span class="rest" id="what">of curtain poles and holdbacks, posted from my workshop in Whitstable in 2026.</span>
           </h1>
-          <!-- Shop name and link go here once the maker supplies them (PRODUCT.md, Brand Commitments). -->
-          <p class="shop" id="shop" hidden data-pending="shop name and link"></p>
+          <p class="shop" id="shop">
+            From <a id="shop-link" href="https://www.etsy.com/uk/shop/creationsfromrob">creationsfromrob</a>, my one-person shop.
+          </p>
           <p class="log" aria-live="off"><span id="plotting">Plotting the year</span></p>
           <div class="actions">
-            <a class="action" href="#your-shop">Try your own orders</a>
+            <a class="action" id="primary" href="#your-shop">Try your own orders</a>
             <button class="replay" id="replay" type="button">Play the year again</button>
           </div>
         </div>
+      </section>
+
+      <section class="told" id="told" aria-labelledby="told-title" aria-busy="true">
+        <h2 id="told-title">The year, in my words</h2>
+        <div class="story" id="story">
+          <p class="waiting">Reading the year back from the database.</p>
+        </div>
+        <ol class="chart-notes" id="chart-notes" hidden></ol>
+        <p class="byline" id="story-byline" hidden>
+          Written by a language model through Netlify AI Gateway. It was given the item titles, the towns and the figures
+          below, nothing else, and asked to keep to them. The numbered notes are marked on the chart above.
+        </p>
       </section>
 
       <section class="notes" aria-labelledby="notes-title">
         <h2 id="notes-title">Notes on this chart</h2>
         <dl class="ledger" id="ledger"></dl>
         <div class="soundings" id="soundings" role="img"></div>
-        <p class="method">
+        <p class="method" id="method">
           Each parcel is placed by its town, using open place data, and measured as the crow flies from Whitstable.
           One parcel had no town on it, so it is counted but not drawn.
         </p>
+        <details class="workings" id="workings">
+          <summary>How these were worked out</summary>
+          <div class="workings-body" id="workings-body">
+            <p class="waiting">Asking the database.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="card-section" id="card-section" aria-labelledby="card-title">
+        <h2 id="card-title">A card for my customers</h2>
+        <div class="card-layout">
+          <figure class="card-figure" id="card-figure" aria-busy="true"></figure>
+          <div class="card-side">
+            <p id="card-lead">The chart and every figure on it come from the year itself. The small picture was drawn by an image model through Netlify AI Gateway, from the item titles.</p>
+            <div class="actions">
+              <a class="action" id="card-save" href="#" download="shop-year-card.png">Save the card</a>
+              <button class="replay" id="card-share" type="button" hidden>Share it</button>
+              <button class="replay" id="card-draw" type="button" hidden>Draw the picture</button>
+            </div>
+            <p class="card-status" id="card-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="workshop" id="workshop" aria-labelledby="workshop-title">
+        <h2 id="workshop-title">What went in the parcels</h2>
+        <div class="photos">
+          <figure class="photo photo-wide">
+            <img src="/photos/finial-1200.jpg" srcset="/photos/finial-640.jpg 640w, /photos/finial-1200.jpg 1200w" sizes="(max-width: 760px) 100vw, 50vw" width="1200" height="900" loading="lazy" alt="A pale wooden curtain pole with a round finial, a grey curtain hanging from it on rings." />
+            <figcaption>A curtain pole, up and in use.</figcaption>
+          </figure>
+          <figure class="photo">
+            <img src="/photos/parts-1200.jpg" srcset="/photos/parts-640.jpg 640w, /photos/parts-1200.jpg 1200w" sizes="(max-width: 760px) 100vw, 25vw" width="1200" height="900" loading="lazy" alt="Finials and brackets with a limewashed finish, laid out on a tree stump in the garden." />
+            <figcaption>Finials and brackets, finished in the garden.</figcaption>
+          </figure>
+          <figure class="photo">
+            <img src="/photos/holdback-600.jpg" width="600" height="600" loading="lazy" alt="A turned wooden holdback on a white wall, holding a striped curtain back with a cord." />
+            <figcaption>A holdback, doing its one job.</figcaption>
+          </figure>
+        </div>
+        <p class="shop-note">Everything is made to order in Whitstable. The shop is <a href="https://www.etsy.com/uk/shop/creationsfromrob">creationsfromrob</a>.</p>
       </section>
 
       <section class="yours" id="your-shop" aria-labelledby="yours-title">
         <h2 id="yours-title">Try your own orders</h2>
-        <p>Drop in your marketplace's orders export, as a CSV file.</p>
+        <p>Drop in your marketplace's orders export, as a CSV file, and get your own chart, story and card.</p>
         <p class="privacy">
-          Your file is read on this page. Only town, county, country, item, quantity and date are kept. Names, streets,
+          Your file is read on this page. Only town, county, country, item, quantity and date are sent. Names, streets,
           postcodes and order numbers never leave your computer.
         </p>
         <label class="drop" id="drop">
@@ -51,14 +110,16 @@
           <span class="drop-main">Choose your orders file</span>
           <span class="drop-sub">or drop it here</span>
         </label>
+        <p class="sample">No export to hand? <button type="button" class="linkish" id="sample">Use a made-up pottery shop's file</button>. Every buyer in it is invented.</p>
         <div class="result" id="result" aria-live="polite"></div>
       </section>
     </main>
     <footer>
       <p>
-        Place data from <a href="https://www.geonames.org/">GeoNames</a>
+        Every parcel is a row in Netlify Database, and the figures are worked out there in SQL. The story and the card's
+        picture come from models through Netlify AI Gateway. Place data from <a href="https://www.geonames.org/">GeoNames</a>
         (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Coastlines from Natural Earth.
-        Built on Netlify.
+        <a href="/" id="home-link" hidden>See the maker's own year</a>
       </p>
     </footer>
     <script type="module" src="/src/main.ts"></script>

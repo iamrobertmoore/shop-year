@@ -1,0 +1,82 @@
+Sale Date,Item Name,Buyer,Quantity,Price,Order ID,Ship Name,Ship Address1,Ship City,Ship State,Ship Zipcode,Ship Country,Variations
+01/05/26,"Stoneware bud vase, sea green",Sample Buyer 21,1,24.00,3155,Sample Buyer 21,21 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Height:15 cm
+02/08/26,Set of two espresso cups with saucers,Sample Buyer 64,1,24.00,3261,Sample Buyer 64,64 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Colour:Ink blue
+02/08/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 64,1,24.00,3261,Sample Buyer 64,64 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Size:Large
+02/09/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 61,2,24.00,3255,Sample Buyer 61,61 Example Street,Belfast,Antrim,AB1 2CD,United Kingdom,Size:Small
+02/23/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 35,2,24.00,3189,Sample Buyer 35,35 Example Street,Cardiff,Cardiff,AB1 2CD,United Kingdom,Size:Small
+03/08/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 58,1,24.00,3248,Sample Buyer 58,58 Example Street,Truro,Cornwall,AB1 2CD,United Kingdom,Size:Small
+03/08/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 58,1,24.00,3248,Sample Buyer 58,58 Example Street,Truro,Cornwall,AB1 2CD,United Kingdom,Size:Large
+03/18/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 55,1,24.00,3242,Sample Buyer 55,55 Example Street,Truro,Cornwall,AB1 2CD,United Kingdom,Size:Large
+03/24/26,"Stoneware bud vase, sea green",Sample Buyer 20,1,24.00,3154,Sample Buyer 20,20 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Height:15 cm
+04/02/26,"Stoneware bud vase, sea green",Sample Buyer 8,2,24.00,3117,Sample Buyer 8,8 Example Street,Bristol,Bristol,AB1 2CD,United Kingdom,Height:15 cm
+04/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 3,1,24.00,3106,Sample Buyer 3,3 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Size:Large
+04/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 3,2,24.00,3106,Sample Buyer 3,3 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Size:Large
+04/13/26,Set of two espresso cups with saucers,Sample Buyer 31,1,24.00,3177,Sample Buyer 31,31 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Colour:Ink blue
+05/04/26,"Stoneware bud vase, sea green",Sample Buyer 54,1,24.00,3239,Sample Buyer 54,54 Example Street,Brooklyn,NY,00000,United States,Height:15 cm
+05/05/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 16,1,24.00,3141,Sample Buyer 16,16 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Size:Small
+05/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 36,1,24.00,3192,Sample Buyer 36,36 Example Street,Glasgow,Glasgow City,AB1 2CD,United Kingdom,Size:Large
+05/09/26,"Stoneware bud vase, sea green",Sample Buyer 49,2,24.00,3227,Sample Buyer 49,49 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Height:15 cm
+05/30/26,Set of two espresso cups with saucers,Sample Buyer 48,1,24.00,3225,Sample Buyer 48,48 Example Street,Austin,TX,00000,United States,Colour:Ink blue
+06/28/26,"Stoneware bud vase, sea green",Sample Buyer 24,2,24.00,3163,Sample Buyer 24,24 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Height:15 cm
+07/10/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 13,1,24.00,3133,Sample Buyer 13,13 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Size:Small
+07/10/26,"Stoneware bud vase, sea green",Sample Buyer 50,2,24.00,3229,Sample Buyer 50,50 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Height:15 cm
+07/21/26,Set of two espresso cups with saucers,Sample Buyer 19,1,24.00,3152,Sample Buyer 19,19 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Colour:Ink blue
+08/06/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 34,1,24.00,3187,Sample Buyer 34,34 Example Street,Belfast,Antrim,AB1 2CD,United Kingdom,Size:Small
+08/08/26,Set of two espresso cups with saucers,Sample Buyer 23,2,24.00,3159,Sample Buyer 23,23 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Colour:Ink blue
+08/08/26,"Stoneware bud vase, sea green",Sample Buyer 41,2,24.00,3207,Sample Buyer 41,41 Example Street,Belfast,Antrim,AB1 2CD,United Kingdom,Height:15 cm
+08/09/26,"Stoneware bud vase, sea green",Sample Buyer 33,1,24.00,3183,Sample Buyer 33,33 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Height:15 cm
+08/14/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 60,1,24.00,3254,Sample Buyer 60,60 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Size:Large
+08/16/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 44,1,24.00,3216,Sample Buyer 44,44 Example Street,Dublin,Dublin,00000,Ireland,Size:Small
+08/18/26,"Stoneware bud vase, sea green",Sample Buyer 25,1,24.00,3165,Sample Buyer 25,25 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Height:15 cm
+08/18/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 25,1,24.00,3165,Sample Buyer 25,25 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Size:Large
+08/22/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 27,1,24.00,3168,Sample Buyer 27,27 Example Street,Ludlow,Shropshire,AB1 2CD,United Kingdom,Size:Small
+08/25/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 6,2,24.00,3111,Sample Buyer 6,6 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Size:Small
+08/25/26,"Stoneware bud vase, sea green",Sample Buyer 15,2,24.00,3139,Sample Buyer 15,15 Example Street,Lyon,Rhone,00000,France,Height:15 cm
+08/25/26,"Stoneware bud vase, sea green",Sample Buyer 15,2,24.00,3139,Sample Buyer 15,15 Example Street,Lyon,Rhone,00000,France,Height:15 cm
+08/28/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 5,1,24.00,3110,Sample Buyer 5,5 Example Street,Kendal,Cumbria,AB1 2CD,United Kingdom,Size:Small
+08/28/26,Set of two espresso cups with saucers,Sample Buyer 43,1,24.00,3212,Sample Buyer 43,43 Example Street,Inverness,Highland,AB1 2CD,United Kingdom,Colour:Ink blue
+08/28/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 43,1,24.00,3212,Sample Buyer 43,43 Example Street,Inverness,Highland,AB1 2CD,United Kingdom,Size:Small
+09/01/26,"Stoneware bud vase, sea green",Sample Buyer 11,2,24.00,3126,Sample Buyer 11,11 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Height:15 cm
+09/01/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 11,1,24.00,3126,Sample Buyer 11,11 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Size:Large
+09/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 9,1,24.00,3120,Sample Buyer 9,9 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Size:Small
+09/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 18,2,24.00,3148,Sample Buyer 18,18 Example Street,Bristol,Bristol,AB1 2CD,United Kingdom,Size:Large
+09/12/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 56,1,24.00,3243,Sample Buyer 56,56 Example Street,Dublin,Dublin,00000,Ireland,Size:Small
+09/14/26,"Stoneware bud vase, sea green",Sample Buyer 12,2,24.00,3129,Sample Buyer 12,12 Example Street,Wellington,,00000,New Zealand,Height:15 cm
+09/14/26,"Stoneware bud vase, sea green",Sample Buyer 12,1,24.00,3129,Sample Buyer 12,12 Example Street,Wellington,,00000,New Zealand,Height:15 cm
+09/19/26,"Stoneware bud vase, sea green",Sample Buyer 46,1,24.00,3219,Sample Buyer 46,46 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Height:15 cm
+09/24/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 26,1,24.00,3166,Sample Buyer 26,26 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Size:Small
+09/25/26,"Stoneware bud vase, sea green",Sample Buyer 51,1,24.00,3233,Sample Buyer 51,51 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Height:15 cm
+10/02/26,Set of two espresso cups with saucers,Sample Buyer 14,1,24.00,3135,Sample Buyer 14,14 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Colour:Ink blue
+10/02/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 14,2,24.00,3135,Sample Buyer 14,14 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Size:Small
+10/07/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 38,1,24.00,3198,Sample Buyer 38,38 Example Street,Bristol,Bristol,AB1 2CD,United Kingdom,Size:Small
+10/09/26,"Stoneware bud vase, sea green",Sample Buyer 7,1,24.00,3115,Sample Buyer 7,7 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Height:15 cm
+10/09/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 7,1,24.00,3115,Sample Buyer 7,7 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Size:Small
+10/09/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 40,1,24.00,3205,Sample Buyer 40,40 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Size:Small
+10/15/26,"Stoneware bud vase, sea green",Sample Buyer 30,1,24.00,3175,Sample Buyer 30,30 Example Street,Belfast,Antrim,AB1 2CD,United Kingdom,Height:15 cm
+10/16/26,Set of two espresso cups with saucers,Sample Buyer 28,1,24.00,3170,Sample Buyer 28,28 Example Street,Belfast,Antrim,AB1 2CD,United Kingdom,Colour:Ink blue
+10/19/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 17,2,24.00,3145,Sample Buyer 17,17 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Size:Small
+10/20/26,Set of two espresso cups with saucers,Sample Buyer 45,1,24.00,3218,Sample Buyer 45,45 Example Street,York,North Yorkshire,AB1 2CD,United Kingdom,Colour:Ink blue
+10/24/26,Set of two espresso cups with saucers,Sample Buyer 57,1,24.00,3246,Sample Buyer 57,57 Example Street,Edinburgh,City of Edinburgh,AB1 2CD,United Kingdom,Colour:Ink blue
+10/26/26,"Stoneware bud vase, sea green",Sample Buyer 22,1,24.00,3156,Sample Buyer 22,22 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Height:15 cm
+10/28/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 42,1,24.00,3208,Sample Buyer 42,42 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Size:Large
+10/30/26,Set of two espresso cups with saucers,Sample Buyer 39,1,24.00,3201,Sample Buyer 39,39 Example Street,Kendal,Cumbria,AB1 2CD,United Kingdom,Colour:Ink blue
+10/30/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 39,1,24.00,3201,Sample Buyer 39,39 Example Street,Kendal,Cumbria,AB1 2CD,United Kingdom,Size:Small
+11/01/26,Set of two espresso cups with saucers,Sample Buyer 2,1,24.00,3104,Sample Buyer 2,2 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Colour:Ink blue
+11/01/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 32,2,24.00,3181,Sample Buyer 32,32 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Size:Large
+11/01/26,Set of two espresso cups with saucers,Sample Buyer 53,1,24.00,3235,Sample Buyer 53,53 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Colour:Ink blue
+11/06/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 10,1,24.00,3122,Sample Buyer 10,10 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Size:Large
+11/06/26,"Stoneware bud vase, sea green",Sample Buyer 10,1,24.00,3122,Sample Buyer 10,10 Example Street,Norwich,Norfolk,AB1 2CD,United Kingdom,Height:15 cm
+11/06/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 59,1,24.00,3250,Sample Buyer 59,59 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Size:Small
+11/07/26,Set of two espresso cups with saucers,Sample Buyer 62,2,24.00,3257,Sample Buyer 62,62 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Colour:Ink blue
+11/07/26,Set of two espresso cups with saucers,Sample Buyer 62,1,24.00,3257,Sample Buyer 62,62 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Colour:Ink blue
+11/08/26,"Stoneware bud vase, sea green",Sample Buyer 47,1,24.00,3221,Sample Buyer 47,47 Example Street,Bath,Somerset,AB1 2CD,United Kingdom,Height:15 cm
+11/10/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 1,1,24.00,3103,Sample Buyer 1,1 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Size:Large
+11/19/26,"Stoneware bud vase, sea green",Sample Buyer 4,2,24.00,3107,Sample Buyer 4,4 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Height:15 cm
+11/19/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 4,1,24.00,3107,Sample Buyer 4,4 Example Street,Leeds,West Yorkshire,AB1 2CD,United Kingdom,Size:Small
+11/21/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 63,2,24.00,3259,Sample Buyer 63,63 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Size:Small
+11/21/26,"Stoneware bud vase, sea green",Sample Buyer 63,1,24.00,3259,Sample Buyer 63,63 Example Street,Brighton,East Sussex,AB1 2CD,United Kingdom,Height:15 cm
+11/22/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 52,1,24.00,3234,Sample Buyer 52,52 Example Street,Ludlow,Shropshire,AB1 2CD,United Kingdom,Size:Large
+11/22/26,"Stoneware bud vase, sea green",Sample Buyer 52,1,24.00,3234,Sample Buyer 52,52 Example Street,Ludlow,Shropshire,AB1 2CD,United Kingdom,Height:15 cm
+11/23/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 37,1,24.00,3196,Sample Buyer 37,37 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Size:Large
+11/23/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 37,1,24.00,3196,Sample Buyer 37,37 Example Street,Manchester,Greater Manchester,AB1 2CD,United Kingdom,Size:Small
+11/25/26,"Hand-thrown stoneware mug, speckled oatmeal glaze",Sample Buyer 29,1,24.00,3171,Sample Buyer 29,29 Example Street,Ludlow,Shropshire,AB1 2CD,United Kingdom,Size:Small

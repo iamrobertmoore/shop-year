@@ -4,3 +4,9 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# Share links: every year has its own address, drawn by the same page from the database.
+[[redirects]]
+  from = "/y/*"
+  to = "/index.html"
+  status = 200

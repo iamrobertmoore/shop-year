@@ -5,6 +5,8 @@ import Papa from 'papaparse'
  * postcode or order number, ever. Only these fields exist on the type.
  */
 export interface Parcel {
+  /** Which parcel this line shipped in: 1, 2, 3 in file order. The order number itself is never kept. */
+  parcel: number
   date: string // YYYY-MM-DD
   town: string
   region: string
@@ -31,6 +33,8 @@ const COLUMNS = {
   item: ['item name', 'lineitem name', 'product name', 'item title', 'title', 'product'],
   variation: ['variations', 'variation', 'lineitem variant', 'variant', 'options'],
   quantity: ['quantity', 'lineitem quantity', 'qty', 'number of items'],
+  // Read only to tell which lines shipped together; never copied out.
+  order: ['order id', 'order number', 'order no', 'order', 'name', 'order name'],
 } as const
 
 type Field = keyof typeof COLUMNS
@@ -89,6 +93,8 @@ export function parseOrders(csv: string): ParseResult {
   }
   const dateFormat = detectDateFormat(data.map((r) => r[cols.date!] ?? ''))
   const parcels: Parcel[] = []
+  const parcelOf = new Map<string, number>()
+  let nextParcel = 1
   let skipped = 0
   for (const row of data) {
     const date = toIsoDate(row[cols.date] ?? '', dateFormat)
@@ -99,7 +105,14 @@ export function parseOrders(csv: string): ParseResult {
       continue
     }
     const qty = Number.parseInt(clean(cols.quantity ? row[cols.quantity] : '1'), 10)
+    const order = cols.order ? clean(row[cols.order]) : ''
+    let parcel = order ? parcelOf.get(order) : undefined
+    if (parcel === undefined) {
+      parcel = nextParcel++
+      if (order) parcelOf.set(order, parcel)
+    }
     parcels.push({
+      parcel,
       date,
       town,
       region: clean(cols.region ? row[cols.region] : ''),

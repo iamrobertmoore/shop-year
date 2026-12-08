@@ -104,12 +104,56 @@ h1 .rest {
 }
 .replay:hover { color: var(--magenta); }
 
-/* Notes on this chart */
-.notes, .yours {
+/* The shop line in the cartouche */
+.shop { margin: 0.7rem 0 0; font-size: 1.05rem; }
+.shop a { font-weight: 600; }
+
+/* The year, in my words */
+.told, .notes, .yours, .card-section, .workshop {
   max-width: 72rem;
   margin: 0 auto;
   padding: clamp(4rem, 9vw, 7rem) clamp(1.5rem, 5vw, 4rem) clamp(2.5rem, 5vw, 4rem);
 }
+.story { max-width: 62ch; }
+.story p { margin: 0 0 1.1rem; font-size: 1.25rem; line-height: 1.6; }
+.story .story-title { font-style: italic; font-size: clamp(1.35rem, 2.2vw, 1.7rem); line-height: 1.35; margin-bottom: 1.4rem; }
+.waiting { color: var(--ink-soft); font-style: italic; }
+.told[aria-busy="true"] .waiting { animation: breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes breathe { 50% { opacity: 0.55; } }
+.chart-notes {
+  list-style: none;
+  counter-reset: note;
+  margin: 2rem 0 0;
+  padding: 0;
+  max-width: 62ch;
+  border-top: 2px solid var(--ink);
+}
+.chart-notes li {
+  counter-increment: note;
+  position: relative;
+  padding: 0.8rem 0 0.85rem 2.6rem;
+  border-bottom: 1px solid var(--ink);
+  font-size: 1.1rem;
+}
+.chart-notes li::before {
+  content: counter(note);
+  position: absolute;
+  left: 0;
+  top: 0.85rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.chart-notes .town { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.9rem; margin-right: 0.35rem; }
+.byline { margin: 1.5rem 0 0; max-width: 62ch; font-size: 0.95rem; font-style: italic; color: var(--ink-soft); }
+
+/* Notes on this chart */
 h2 {
   margin: 0 0 1.75rem;
   font-weight: 700;
@@ -145,6 +189,52 @@ h2 {
 .month b { margin-top: 0.4rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em; }
 .method { margin: 1.75rem 0 0; max-width: 65ch; font-style: italic; color: var(--ink-soft); }
 
+/* How these were worked out */
+.workings { margin-top: 2.25rem; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.workings summary {
+  cursor: pointer;
+  padding: 1rem 0;
+  font-weight: 700;
+  font-size: 1.2rem;
+  list-style-position: inside;
+}
+.workings summary::marker { color: var(--magenta); }
+.workings summary:hover { color: var(--magenta); }
+.workings-body { padding: 0 0 1.5rem; }
+.workings-lead { max-width: 62ch; margin: 0 0 1.5rem; }
+.working { margin: 0 0 2rem; }
+.working h3 { margin: 0 0 0.6rem; font-size: 1.1rem; font-weight: 700; }
+.working pre {
+  margin: 0 0 0.9rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  background: var(--shallow-far);
+  border: 1px solid var(--shallow);
+  font: 400 0.88rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--ink);
+  tab-size: 2;
+}
+.working table { font-size: 0.95rem; }
+.more { margin: 0.5rem 0 0; font-size: 0.95rem; font-style: italic; color: var(--ink-soft); }
+
+/* A card for my customers */
+.card-layout { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 3.5rem); align-items: start; }
+.card-figure { margin: 0; aspect-ratio: 1080 / 1350; background: var(--shallow-far); border: 1px solid var(--shallow); }
+.card-figure img { display: block; width: 100%; height: auto; }
+.card-figure[aria-busy="false"] { background: none; border: 0; }
+.card-side p { max-width: 46ch; margin: 0 0 1rem; }
+.card-side .actions { margin-top: 1.5rem; }
+.card-status { color: var(--ink-soft); font-style: italic; }
+.card-status:empty { display: none; }
+
+/* What went in the parcels */
+.photos { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: clamp(1rem, 2vw, 1.5rem); align-items: start; }
+.photo { margin: 0; }
+.photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; }
+.photo:not(.photo-wide) img { aspect-ratio: 3 / 4; }
+.photo figcaption { margin-top: 0.85rem; font-style: italic; color: var(--ink-soft); font-size: 1rem; }
+.shop-note { margin: 2rem 0 0; max-width: 62ch; }
+
 /* Try your own orders */
 .yours { padding-top: clamp(2.5rem, 6vw, 5rem); }
 .yours > p { max-width: 60ch; margin: 0 0 0.75rem; }
@@ -175,6 +265,40 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-nu
 th { text-align: left; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--ink); }
 td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid rgba(21, 21, 21, 0.2); white-space: nowrap; }
 .error { color: var(--magenta-deep); font-weight: 600; }
+.sample { margin: 1rem 0 0; color: var(--ink-soft); }
+.linkish {
+  font: inherit;
+  color: var(--magenta);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+.linkish:hover { color: var(--magenta-deep); text-decoration-thickness: 2px; }
+.send { margin-top: 2rem; max-width: 46rem; }
+.send fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 1rem; }
+.send legend { font-weight: 700; font-size: 1.25rem; margin-bottom: 0.9rem; padding: 0; }
+.send label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.95rem; color: var(--ink-soft); }
+.send label.wide { margin-top: 1rem; }
+.send input {
+  font: 400 1.1rem var(--serif);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  padding: 0.55rem 0.7rem;
+  caret-color: var(--magenta);
+}
+.send input:focus-visible { outline: 2px solid var(--magenta); outline-offset: 1px; }
+.send .actions { margin-top: 1.5rem; }
+button.action { font-family: var(--serif); cursor: pointer; }
+button.action:disabled { background: var(--ink-soft); border-color: var(--ink-soft); cursor: progress; }
+.send-status { font-style: italic; color: var(--ink-soft); max-width: 40ch; }
+.send-status.error { font-style: normal; color: var(--magenta-deep); font-weight: 600; }
+
 .next { font-style: italic; color: var(--ink-soft); }
 
 footer {
@@ -193,6 +317,10 @@ footer p { margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--ink); }
   #chart { position: relative; height: clamp(320px, 96vw, 62svh); min-height: 0; }
   .cartouche { position: relative; left: auto; bottom: auto; width: auto; margin: 0 1.25rem; outline-offset: 4px; }
   .soundings .month b { letter-spacing: 0; }
+  .card-layout { grid-template-columns: 1fr; }
+  .photos { grid-template-columns: 1fr 1fr; }
+  .photo-wide { grid-column: 1 / -1; }
+  .send fieldset { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

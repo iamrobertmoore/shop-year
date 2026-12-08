@@ -98,3 +98,18 @@ export function yearStats(lines: PlacedLine[]): YearStats {
     byMonth,
   }
 }
+
+/** Longest run of consecutive days with at least one parcel. */
+export function longestStreak(dates: string[]): { from: string; to: string; days: number } | null {
+  const days = [...new Set(dates)].sort().map((d) => Date.parse(`${d}T00:00:00Z`) / 86_400_000)
+  if (!days.length) return null
+  let best = { start: days[0], end: days[0] }
+  let start = days[0]
+  for (let i = 1; i <= days.length; i++) {
+    if (i < days.length && days[i] === days[i - 1] + 1) continue
+    if (days[i - 1] - start > best.end - best.start) best = { start, end: days[i - 1] }
+    start = days[i]
+  }
+  const iso = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10)
+  return { from: iso(best.start), to: iso(best.end), days: best.end - best.start + 1 }
+}

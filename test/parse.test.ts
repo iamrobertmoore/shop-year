@@ -19,7 +19,7 @@ describe('parseOrders', () => {
 
   it('keeps only town, region, country, item, variation, quantity and date', () => {
     for (const p of result.parcels) {
-      expect(Object.keys(p).sort()).toEqual(['country', 'date', 'item', 'quantity', 'region', 'town', 'variation'])
+      expect(Object.keys(p).sort()).toEqual(['country', 'date', 'item', 'parcel', 'quantity', 'region', 'town', 'variation'])
     }
   })
 
@@ -36,6 +36,12 @@ describe('parseOrders', () => {
 
   it('rejects a file without the columns it needs', () => {
     expect(() => parseOrders('Name,Total\nA,1\n')).toThrow(/sale date/)
+  })
+
+  it('numbers parcels by order without keeping the order number', () => {
+    const r = parseOrders('Sale Date,Order ID,Ship City,Ship Country,Item Name\n01/02/26,9001,York,United Kingdom,Mug\n01/02/26,9001,York,United Kingdom,Vase\n01/03/26,9002,Leeds,United Kingdom,Mug\n')
+    expect(r.parcels.map((p) => p.parcel)).toEqual([1, 1, 2])
+    expect(JSON.stringify(r)).not.toContain('900')
   })
 
   it('strips a byte-order mark', () => {

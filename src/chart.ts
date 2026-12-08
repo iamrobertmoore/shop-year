@@ -24,15 +24,17 @@ const bigLand: GeoJSON.MultiPolygon = (() => {
   }
   return { type: 'MultiPolygon', coordinates: polys }
 })()
-const UK_BOUNDS: Bounds = [[-6.4, 49.85], [2.1, 56.1]]
-
-type Bounds = [[number, number], [number, number]] // [[west, south], [east, north]]
+export type Bounds = [[number, number], [number, number]] // [[west, south], [east, north]]
 interface Box { x: number; y: number; w: number; h: number }
 
 export interface ChartOptions {
   canvas: HTMLCanvasElement
-  home: { lat: number; lng: number }
+  home: { lat: number; lng: number; town: string; country: string }
   parcels: Parcel[]
+  /** The area the home-waters inset shows. Worked out from the parcels when left out. */
+  homeWaters?: Bounds
+  /** Fixed drawing size, for a chart drawn off screen (the share card). */
+  size?: { w: number; h: number }
   /** Seconds the whole year takes to play. */
   duration: number
   onTick: (state: { shown: Parcel[]; current: Parcel | null; date: string; miles: number; done: boolean }) => void
@@ -69,14 +71,44 @@ export class HarbourChart {
     this.placed = o.parcels.filter((p) => p.lat !== null && p.lng !== null)
     this.yearStartDay = dayOfYear(o.parcels[0]?.date ?? '2026-01-01') - 3
     this.yearEndDay = dayOfYear(o.parcels.at(-1)?.date ?? '2026-12-31') + 4
+    this.homeWaters = o.homeWaters ?? this.findHomeWaters()
     this.camera = this.cameraFrom = this.cameraTo = this.fitBounds([])
-    new ResizeObserver(() => this.resize()).observe(o.canvas)
+    if (!o.size) new ResizeObserver(() => this.resize()).observe(o.canvas)
     this.resize()
   }
 
-  /** Bounds covering home, a minimum of Britain, and every parcel shown so far. */
+  /** Home waters: the parcels that stayed in the maker's own country, near enough to share an inset. */
+  private homeWaters: Bounds
+  private findHomeWaters(): Bounds {
+    const { lat, lng, country } = this.o.home
+    const near = this.placed.filter((p) => p.country === country && Math.abs(p.lat! - lat) < 10 && Math.abs(p.lng! - lng) < 14)
+    let [w, s, e, n] = [lng, lat, lng, lat]
+    for (const p of near) {
+      w = Math.min(w, p.lng!)
+      e = Math.max(e, p.lng!)
+      s = Math.min(s, p.lat!)
+      n = Math.max(n, p.lat!)
+    }
+    w -= 0.6; e += 0.6; s -= 0.4; n += 0.4
+    // Never tighter than a county or two around home.
+    if (e - w < 5) { const c = (w + e) / 2; w = c - 2.5; e = c + 2.5 }
+    if (n - s < 3.5) { const c = (s + n) / 2; s = c - 1.75; n = c + 1.75 }
+    return [[w, s], [e, n]]
+  }
+  private inHomeWaters(p: Parcel) {
+    const [[w, s], [e, n]] = this.homeWaters
+    return p.lng! > w && p.lng! < e && p.lat! > s && p.lat! < n
+  }
+  /** The inset earns its place only when the main chart is far wider than home waters. */
+  private wantsInset(spanLng: number) {
+    const homeSpan = this.homeWaters[1][0] - this.homeWaters[0][0]
+    return spanLng > Math.max(25, homeSpan * 3) && this.placed.filter((p) => this.inHomeWaters(p)).length >= 3
+  }
+
+  /** Bounds covering home waters and every parcel shown so far. */
   private fitBounds(shown: Parcel[]): Bounds {
-    let [w, s, e, n] = [-6.5, 50.0, 2.2, 56.2]
+    let [[w, s], [e, n]] = this.homeWaters
+    w -= 0.1; s -= 0.1; e += 0.1; n += 0.1
     for (const p of shown) {
       w = Math.min(w, p.lng! - 2.5)
       e = Math.max(e, p.lng! + 2.5)
@@ -91,7 +123,7 @@ export class HarbourChart {
     const safe = this.o.safeArea()
     // Keep the courses clear of the cartouche when it overlays the chart.
     const overlays = safe && safe.width < this.w * 0.6
-    const wide = bounds[1][0] - bounds[0][0] > 25
+    const wide = this.wantsInset(bounds[1][0] - bounds[0][0])
     // On phones the home-waters inset takes the bottom of the chart, so the world sits above it.
     let bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : this.w < 600 && wide ? this.insetRect().h * 0.55 : 0
     // Long ocean courses arc north of their ends on a Mercator chart: leave headroom for them.
@@ -118,8 +150,8 @@ export class HarbourChart {
   }
 
   private resize() {
-    const r = this.o.canvas.getBoundingClientRect()
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const r = this.o.size ? { width: this.o.size.w, height: this.o.size.h } : this.o.canvas.getBoundingClientRect()
+    this.dpr = this.o.size ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     this.w = r.width
     this.h = r.height
     this.o.canvas.width = Math.round(r.width * this.dpr)
@@ -144,6 +176,42 @@ export class HarbourChart {
       this.raf = p < 1 || this.cameraT < 1 ? requestAnimationFrame(frame) : 0
     }
     this.raf = requestAnimationFrame(frame)
+  }
+
+  /** Numbered notes pinned to towns, shown once the year has played. */
+  private notes: { lng: number; lat: number; n: number }[] = []
+  setNotes(notes: { lng: number; lat: number; n: number }[]) {
+    this.notes = notes
+    if (!this.raf) this.draw(this.lastProgress)
+  }
+
+  private drawNotes(proj: GeoProjection, only: (p: { lng: number; lat: number }) => boolean) {
+    const ctx = this.ctx
+    for (const note of this.notes) {
+      if (!only(note)) continue
+      const [x, y] = proj([note.lng, note.lat])!
+      if (x < 0 || y < 0 || x > this.w || y > this.h) continue
+      const cx = x + 9, cy = y - 10
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(cx, cy)
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2)
+      ctx.fillStyle = SEA
+      ctx.fill()
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.font = '700 10px Spectral, Georgia, serif'
+      ctx.fillStyle = INK
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(String(note.n), cx, cy + 0.5)
+      ctx.textAlign = 'left'
+    }
   }
 
   showFinished() {
@@ -192,11 +260,11 @@ export class HarbourChart {
     this.drawBase(proj, path, zoom > 3)
     const miles = this.drawCourses(proj, shownPlaced, day, current, finished)
     const phone = this.w < 600
-    const inset = spanLng > 25 ? this.insetRect() : null
+    const inset = this.wantsInset(spanLng) ? this.insetRect() : null
     const safe = this.o.safeArea()
     const insetBox: Box[] = inset ? [{ x: inset.x - 6, y: inset.y - 6, w: inset.w + 12, h: inset.h + 12 }] : []
     // Places already lettered: the rose keeps clear of them.
-    const taken: Box[] = [this.labelBox('WHITSTABLE', hx, hy + 13, '700 12px Spectral, Georgia, serif')]
+    const taken: Box[] = [this.labelBox(this.o.home.town.toUpperCase(), hx, hy + 13, '700 12px Spectral, Georgia, serif')]
     if (spanLng > 40) {
       // On a phone the basin is narrow, so the name breaks over lines as charts letter it.
       const forms = phone ? [['NORTH ATLANTIC OCEAN', 11], ['NORTH ATLANTIC\nOCEAN', 10], ['NORTH\nATLANTIC\nOCEAN', 10]] as const : [['NORTH ATLANTIC OCEAN', 15]] as const
@@ -240,8 +308,9 @@ export class HarbourChart {
     ctx.arc(hx, hy, 3.5, 0, Math.PI * 2)
     ctx.fillStyle = INK
     ctx.fill()
-    this.label('WHITSTABLE', hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
+    this.label(this.o.home.town.toUpperCase(), hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
     if (current && !finished && day - dayOfYear(current.date) > 2) this.placeName(proj, current)
+    if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
     if (inset) {
       this.collectEnds = false
       this.drawInset(inset, shownPlaced, day, current, finished)
@@ -324,13 +393,13 @@ export class HarbourChart {
 
   /** Inset plan of home waters, so the British parcels read one by one. */
   private drawInset(r: { x: number; y: number; w: number; h: number }, list: Parcel[], day: number, current: Parcel | null, finished: boolean) {
-    const uk = list.filter((p) => p.lng! > UK_BOUNDS[0][0] && p.lng! < UK_BOUNDS[1][0] && p.lat! > UK_BOUNDS[0][1] && p.lat! < UK_BOUNDS[1][1])
+    const uk = list.filter((p) => this.inHomeWaters(p))
     if (!uk.length) return
     const ctx = this.ctx
     const titleH = 26
     const proj = geoMercator().fitExtent(
       [[r.x + 14, r.y + titleH + 6], [r.x + r.w - 14, r.y + r.h - 12]],
-      { type: 'MultiPoint', coordinates: [UK_BOUNDS[0], UK_BOUNDS[1]] },
+      { type: 'MultiPoint', coordinates: [this.homeWaters[0], this.homeWaters[1]] },
     )
     ctx.save()
     // Double rule, as the main cartouche.
@@ -350,6 +419,7 @@ export class HarbourChart {
     ctx.fillStyle = INK
     ctx.fill()
     this.waterName(proj, [-2.6, 50.1], 'The Channel', 11)
+    if (finished) this.drawNotes(proj, (p) => this.inHomeWaters(p as Parcel))
     ctx.fillStyle = SEA
     ctx.fillRect(r.x, r.y, r.w, titleH)
     ctx.restore()

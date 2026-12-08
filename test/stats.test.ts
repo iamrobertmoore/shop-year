@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupParcels, yearStats, type PlacedLine } from '../src/lib/stats'
+import { groupParcels, longestStreak, yearStats, type PlacedLine } from '../src/lib/stats'
 
 const line = (o: Partial<PlacedLine>): PlacedLine => ({
   parcel: 1, date: '2026-01-08', town: 'York', region: 'North Yorkshire', country: 'United Kingdom',
@@ -46,5 +46,13 @@ describe('yearStats', () => {
     expect(s.byMonth[0]).toBe(1)
     expect(s.byMonth[2]).toBe(2)
     expect(s.byMonth[11]).toBe(1)
+  })
+})
+
+describe('longestStreak', () => {
+  it('finds the longest run of consecutive sale days', () => {
+    expect(longestStreak(['2026-03-01', '2026-03-02', '2026-03-02', '2026-03-03', '2026-03-09', '2026-03-10'])).toEqual({ from: '2026-03-01', to: '2026-03-03', days: 3 })
+    expect(longestStreak(['2026-05-05'])).toEqual({ from: '2026-05-05', to: '2026-05-05', days: 1 })
+    expect(longestStreak([])).toBeNull()
   })
 })
