@@ -157,7 +157,11 @@ function startChart(v: View) {
   if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
 }
 
-$('replay').addEventListener('click', () => (reduced ? chart?.showFinished() : chart?.play()))
+$('replay').addEventListener('click', () => {
+  if ($('asked').hidden === false) showOnChart(null)
+  if (reduced) chart?.showFinished()
+  else chart?.play()
+})
 
 function renderCartouche(v: View) {
   const what = whatLine(v)
@@ -461,6 +465,7 @@ async function ask(question: string) {
     const r = await askYear(view.slug, q)
     if (run !== askRun) return
     if (!r.answerable || !r.sql) {
+      showOnChart(null)
       out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply">${esc(r.answer)}</p>`
       return
     }
@@ -477,8 +482,9 @@ async function ask(question: string) {
       : '<p class="more">No rows.</p>'
     out.innerHTML = `<p class="ask-said">${esc(q)}</p>
       <p class="ask-reply">${esc(r.answer)}</p>
+      ${r.lit?.length ? '<p class="ask-show"><button class="replay" type="button" id="ask-show">See it on the chart</button></p>' : ''}
       ${r.remembered ? '<p class="ask-note">Asked before, so the database answered without asking the model again.</p>' : ''}
-      <details class="workings" open>
+      <details class="workings" id="ask-workings">
         <summary>The query that answered it</summary>
         <div class="workings-body">
           <pre><code>${esc(r.sql)}</code></pre>
@@ -486,6 +492,9 @@ async function ask(question: string) {
           ${table}
         </div>
       </details>`
+    const lit = r.lit ?? []
+    $<HTMLButtonElement>('ask-show')?.addEventListener('click', () => showOnChart({ answer: r.answer, lit }))
+    showOnChart(lit.length ? { answer: r.answer, lit } : null)
   } catch (e) {
     if (run !== askRun) return
     out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply error">${esc(e instanceof ApiError ? e.message : 'The question could not be asked just now.')}</p>`
@@ -499,9 +508,25 @@ function askFromLink() {
   const q = params.get('ask')?.slice(0, 160).trim()
   if (!q) return
   askInput.value = q
-  $('ask').scrollIntoView({ block: 'start' })
   void ask(q)
 }
+
+/** Light the answer's parcels on the chart and put the answer on its cartouche; null shows the whole year again. */
+function showOnChart(a: { answer: string; lit: number[] } | null) {
+  const asked = $('asked')
+  cartouche.classList.toggle('answering', !!a)
+  asked.hidden = !a
+  $('asked-a').textContent = a?.answer ?? ''
+  chart?.setFocus(a?.lit ?? null)
+  if (a) $('chart').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+}
+
+$('asked-clear').addEventListener('click', () => showOnChart(null))
+$('asked-query').addEventListener('click', () => {
+  const w = document.getElementById('ask-workings') as HTMLDetailsElement | null
+  if (w) w.open = true
+  $('ask-answer').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+})
 
 askForm.addEventListener('submit', (e) => {
   e.preventDefault()

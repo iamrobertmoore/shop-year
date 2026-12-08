@@ -169,7 +169,9 @@ one_row_per_parcel AS (
   GROUP BY grp, parcel
 )
 SELECT min(label) AS label, count(*)::int AS parcels, sum(items)::int AS items,
-       coalesce(round(sum(miles)), 0)::int AS miles, to_char(min(day), 'YYYY-MM-DD') AS first
+       coalesce(round(sum(miles)), 0)::int AS miles, to_char(min(day), 'YYYY-MM-DD') AS first,
+       -- Which parcels to light up on the chart
+       array_agg(parcel ORDER BY day) AS parcel_ids
 FROM one_row_per_parcel
 GROUP BY grp${order}`
   return { sql, params }
@@ -181,6 +183,16 @@ export interface AskRow {
   items: number
   miles: number
   first: string
+  ids?: number[]
+}
+
+/** The parcels the answer is about: the top row, and any row level with it. */
+export function litParcels(spec: AskSpec, rows: AskRow[]): number[] {
+  if (!rows.length) return []
+  const count = (r: AskRow) => (spec.sort === 'items' ? r.items : spec.sort === 'miles' ? r.miles : r.parcels)
+  const top = rows[0]
+  const level = spec.group === 'none' || spec.group === 'parcel' || spec.sort === 'date' ? [top] : rows.filter((r) => count(r) === count(top))
+  return level.flatMap((r) => r.ids ?? [])
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']

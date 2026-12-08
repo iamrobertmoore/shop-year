@@ -2,7 +2,7 @@ import type { Config, Context } from '@netlify/functions'
 import { createHash } from 'node:crypto'
 import { SLUG_RE, envCap, errorResponse, jsonResponse, readQuestion, takeDailySlot } from '../lib/ai.ts'
 import {
-  ASK_VERSION, MAX_QUESTION, UNANSWERABLE, answerFrom, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskRow, type AskSpec,
+  ASK_VERSION, MAX_QUESTION, UNANSWERABLE, answerFrom, litParcels, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskRow, type AskSpec,
 } from '../lib/ask.ts'
 import { database } from '../lib/years.ts'
 
@@ -107,12 +107,14 @@ export default async (req: Request, context: Context) => {
       items: Number(x.items),
       miles: Number(x.miles),
       first: String(x.first ?? ''),
+      ids: Array.isArray(x.parcel_ids) ? x.parcel_ids.map(Number) : [],
     }))
   } catch (e) {
     console.error(`ask ${slug}: query failed: ${message(e)}`)
     return errorResponse(503, 'The database could not answer that just now. Please try again.')
   }
-  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, sql, params, rows, remembered })
+  const lit = litParcels(spec, rows)
+  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, sql, params, rows: rows.map(({ ids, ...r }) => r), lit, remembered })
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : 'unknown error')

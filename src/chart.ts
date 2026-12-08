@@ -241,6 +241,13 @@ export class HarbourChart {
     }
   }
 
+  /** Parcels that answer a question: drawn strong and named, the rest faded. Null shows the whole year again. */
+  private focus: Set<number> | null = null
+  setFocus(ids: number[] | null) {
+    this.focus = ids && ids.length ? new Set(ids) : null
+    this.showFinished()
+  }
+
   showFinished() {
     cancelAnimationFrame(this.raf)
     this.raf = 0
@@ -337,7 +344,8 @@ export class HarbourChart {
     ctx.fill()
     this.label(this.o.home.town.toUpperCase(), hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
     if (current && !finished && day - dayOfYear(current.date) > 2) this.placeName(proj, current)
-    if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
+    if (finished && this.focus) this.nameFocus(proj, (p) => !inset || !this.inHomeWaters(p))
+    else if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
     if (inset) {
       this.collectEnds = false
       this.drawInset(inset, shownPlaced, day, current, finished)
@@ -382,7 +390,11 @@ export class HarbourChart {
     const home = [this.o.home.lng, this.o.home.lat] as [number, number]
     let miles = 0
     if (this.collectEnds) { this.ends = []; this.paths = [] }
-    for (const p of list) {
+    const focus = finished ? this.focus : null
+    // Faded courses first, so the answer's courses lie on top of them.
+    const ordered = focus ? [...list.filter((p) => !focus.has(p.id)), ...list.filter((p) => focus.has(p.id))] : list
+    for (const p of ordered) {
+      const lit = focus ? focus.has(p.id) : true
       const drawT = Math.min(1, (day - dayOfYear(p.date)) / 2.2)
       miles += (p.miles ?? 0) * easeOut(drawT)
       const pts = this.course(proj, home, [p.lng!, p.lat!], easeOut(drawT))
@@ -391,21 +403,21 @@ export class HarbourChart {
       pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       const live = !finished && p === current
       ctx.strokeStyle = MAGENTA
-      ctx.globalAlpha = live || finished ? 1 : 0.55
-      ctx.lineWidth = live ? 2.4 : finished ? 1.6 : 1.1
+      ctx.globalAlpha = !lit ? 0.16 : live || finished ? 1 : 0.55
+      ctx.lineWidth = focus ? (lit ? 2.6 : 1) : live ? 2.4 : finished ? 1.6 : 1.1
       ctx.stroke()
-      ctx.globalAlpha = 1
       if (drawT >= 1) {
         const [x, y] = pts.at(-1)!
         if (this.collectEnds) this.ends.push([x, y])
         ctx.beginPath()
-        ctx.arc(x, y, live ? 4.5 : finished ? 3 : 2.6, 0, Math.PI * 2)
+        ctx.arc(x, y, focus && lit ? 4.5 : live ? 4.5 : finished ? 3 : 2.6, 0, Math.PI * 2)
         ctx.fillStyle = SEA
         ctx.fill()
         ctx.strokeStyle = MAGENTA
-        ctx.lineWidth = live ? 1.8 : finished ? 1.4 : 1.1
+        ctx.lineWidth = focus && lit ? 2 : live ? 1.8 : finished ? 1.4 : 1.1
         ctx.stroke()
       }
+      ctx.globalAlpha = 1
     }
     return miles
   }
@@ -451,7 +463,8 @@ export class HarbourChart {
     ctx.fillStyle = INK
     ctx.fill()
     this.waterName(proj, [-2.6, 50.1], 'The Channel', 11)
-    if (finished) this.drawNotes(proj, (p) => this.inHomeWaters(p as Parcel))
+    if (finished && this.focus) this.nameFocus(proj, (p) => this.inHomeWaters(p))
+    else if (finished) this.drawNotes(proj, (p) => this.inHomeWaters(p as Parcel))
     ctx.fillStyle = SEA
     ctx.fillRect(r.x, r.y, r.w, titleH)
     ctx.restore()
@@ -544,6 +557,26 @@ export class HarbourChart {
       pts.push([x, y - Math.sin(Math.PI * s) * len * 0.12 * Math.max(0, 1 - len / 500)])
     }
     return pts
+  }
+
+  /** Letter the towns that answer a question, a few at most so the chart stays a chart. */
+  private nameFocus(proj: GeoProjection, only: (p: Parcel) => boolean) {
+    const font = '600 12px Spectral, Georgia, serif'
+    const [hx, hy] = proj([this.o.home.lng, this.o.home.lat])!
+    // Home is lettered already; a town whose name would sit on another name is left to its dot.
+    const taken: Box[] = [this.labelBox(this.o.home.town.toUpperCase(), hx, hy + 13, '700 12px Spectral, Georgia, serif')]
+    const seen = new Set<string>()
+    for (const p of this.placed) {
+      if (!this.focus?.has(p.id) || !only(p) || seen.has(p.town) || !p.town) continue
+      seen.add(p.town)
+      const [x, y] = proj([p.lng!, p.lat!])!
+      const box = this.labelBox(p.town.toUpperCase(), x, y, font)
+      const pad = 3
+      if (taken.some((b) => box.x < b.x + b.w + pad && box.x + box.w + pad > b.x && box.y < b.y + b.h + pad && box.y + box.h + pad > b.y)) continue
+      taken.push(box)
+      this.placeName(proj, p)
+      if (taken.length > 6) break
+    }
   }
 
   private placeName(proj: GeoProjection, p: Parcel) {

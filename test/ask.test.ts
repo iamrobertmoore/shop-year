@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerFrom, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskSpec } from '../netlify/lib/ask.ts'
+import { answerFrom, buildAskPrompt, litParcels, buildAskQuery, cleanSpec, normaliseQuestion, type AskSpec } from '../netlify/lib/ask.ts'
 
 const base: AskSpec = {
   answerable: true, group: 'none', sort: 'parcels', direction: 'desc', limit: 1,
@@ -75,6 +75,16 @@ describe('answerFrom', () => {
   })
   it('says none when nothing matches', () => {
     expect(answerFrom(spec({ place: 'Mars' }), [])).toBe('None. No parcels to Mars this year.')
+  })
+})
+
+describe('litParcels', () => {
+  const row = (label: string, parcels: number, ids: number[]) => ({ label, parcels, items: parcels, miles: 0, first: '2026-01-01', ids })
+  it('lights the top row and any row level with it', () => {
+    expect(litParcels(spec({ group: 'town' }), [row('York', 2, [1, 2]), row('Leeds', 2, [3, 4]), row('Bath', 1, [5])])).toEqual([1, 2, 3, 4])
+  })
+  it('lights one parcel for a furthest question', () => {
+    expect(litParcels(spec({ group: 'parcel', sort: 'miles' }), [row('A', 1, [9]), row('B', 1, [8])])).toEqual([9])
   })
 })
 

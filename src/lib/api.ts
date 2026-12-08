@@ -85,6 +85,7 @@ export interface AskReply {
   sql?: string
   params?: (string | number)[]
   rows?: { label: string; parcels: number; items: number; miles: number; first: string }[]
+  lit?: number[]
   remembered: boolean
 }
 
