@@ -48,7 +48,7 @@ export const ASK_SCHEMA = {
 
 export const MAX_QUESTION = 160
 /** Part of the key a question is remembered by, so a change to the prompt asks the model afresh. */
-export const ASK_VERSION = 2
+export const ASK_VERSION = 3
 
 /** Lower case, single spaces, no trailing punctuation: the key a question is remembered by. */
 export function normaliseQuestion(q: string): string {
@@ -150,11 +150,13 @@ export function buildAskQuery(yearId: number, spec: AskSpec): { sql: string; par
   if (spec.minMiles !== null) where.push(`p.miles >= ${bind(spec.minMiles)}`)
   if (spec.maxMiles !== null) where.push(`p.miles <= ${bind(spec.maxMiles)}`)
 
+  // Asked about one kind of item, a comparison by kind compares that kind's own listings.
+  const labelSql = spec.group === 'kind' && spec.kind ? 'p.item' : LABELS[spec.group]
   const key = spec.group === 'parcel' ? 'p.parcel::text' : 'label'
   const order = spec.group === 'none' ? '' : `\nORDER BY ${ORDER[spec.sort]} ${spec.direction.toUpperCase()}, first\nLIMIT ${spec.limit}`
   const sql = `WITH chosen AS (
-  SELECT ${LABELS[spec.group]} AS label,
-         ${key === 'label' ? LABELS[spec.group] : key} AS grp,
+  SELECT ${labelSql} AS label,
+         ${key === 'label' ? labelSql : key} AS grp,
          p.parcel, p.sale_date, p.quantity, p.miles
   FROM parcels AS p
   JOIN years AS y ON y.id = p.year_id
@@ -183,6 +185,7 @@ export interface AskRow {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const n = (v: number) => v.toLocaleString('en-GB')
+const clipLabel = (t: string, max = 60) => (t.length <= max ? t : `${t.slice(0, t.lastIndexOf(' ', max) > 20 ? t.lastIndexOf(' ', max) : max).replace(/[\s,;:.-]+$/, '')}...`)
 const longDate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return y && m && d ? `${d} ${MONTHS[m - 1]}` : iso
@@ -219,7 +222,7 @@ export function answerFrom(spec: AskSpec, rows: AskRow[]): string {
   }
   const of = filters ? `Of the parcels ${filters}, ` : ''
   const cap = (t: string) => (of ? t : t.charAt(0).toUpperCase() + t.slice(1))
-  const top = rows[0]
+  const top = { ...rows[0], label: clipLabel(rows[0].label) }
   const most = spec.direction === 'asc'
   if (spec.group === 'parcel') {
     const which =
@@ -234,7 +237,7 @@ export function answerFrom(spec: AskSpec, rows: AskRow[]): string {
   }
   const count = (r: AskRow) => (spec.sort === 'items' ? r.items : spec.sort === 'miles' ? r.miles : r.parcels)
   const shown = n(count(top))
-  const level = rows.slice(1).filter((r) => count(r) === count(top)).map((r) => r.label)
+  const level = rows.slice(1).filter((r) => count(r) === count(top)).map((r) => clipLabel(r.label))
   const tie = level.length ? `, level with ${level.slice(0, 3).join(' and ')}${level.length > 3 ? ' and more' : ''}` : ''
   return `${of}${cap(top.label)} had the ${most ? 'fewest' : 'most'} ${spec.sort}: ${shown}${tie}.`
 }
@@ -263,7 +266,7 @@ Fill in every field:
 - limit: how many rows to show, 1 to 12. Use 1 when the question asks for a single answer, about 5 when it asks for a list.
 - place: a town, county, region or country named in the question, spelled exactly as in the lists below where it appears there, otherwise as asked. null if none.
 - kind: a kind of item named in the question, using the kind names below where one fits. null if none.
-- monthFrom and monthTo: months 1 to 12 when the question names a month, season or part of the year (summer is 6 to 8, winter is 12 to 2, Christmas is 11 to 12). Both null if none.
+- monthFrom and monthTo: months 1 to 12 when the question names a month, season or part of the year (summer is 6 to 8, winter is 12 to 2, Christmas is 11 to 12; "before" a time runs from 1, "after" a time runs to 12). Both null if none.
 - abroad: true when the question says abroad, overseas or international without naming a place; false when it says at home or in ${input.home.country} without naming a place; otherwise null.
 - minMiles and maxMiles: distance limits in miles if the question gives one, else null.
 

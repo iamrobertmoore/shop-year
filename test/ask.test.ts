@@ -47,6 +47,9 @@ describe('buildAskQuery', () => {
     expect(buildAskQuery(1, spec({})).sql).not.toContain('LIMIT')
     expect(buildAskQuery(1, spec({ group: 'month', limit: 7 })).sql).toMatch(/ORDER BY parcels DESC, first\nLIMIT 7$/)
   })
+  it('compares listings when asked about one kind of item', () => {
+    expect(buildAskQuery(1, spec({ group: 'kind', kind: 'mug' })).sql).toContain('SELECT p.item AS label')
+  })
   it('refuses a year id that is not a whole number', () => {
     expect(() => buildAskQuery(Number.NaN, spec({}))).toThrow()
   })
