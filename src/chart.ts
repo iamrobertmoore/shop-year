@@ -388,7 +388,9 @@ export class HarbourChart {
     const w = phone ? Math.round(this.w * 0.36) : Math.round(Math.min(300, Math.max(220, this.w * 0.2)))
     const h = Math.round(w * (phone ? 1.12 : 1.22))
     const edge = phone ? 26 : 34
-    return { x: this.w - edge - w, y: this.h - edge - h, w, h }
+    // On the live page the host's own badge sits fixed in the bottom-right corner; keep the inset clear of it.
+    const bottom = phone || this.o.size ? edge : 76
+    return { x: this.w - edge - w, y: this.h - bottom - h, w, h }
   }
 
   /** Inset plan of home waters, so the British parcels read one by one. */

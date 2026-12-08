@@ -231,7 +231,8 @@ h2 {
 .photos { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: clamp(1rem, 2vw, 1.5rem); align-items: start; }
 .photo { margin: 0; }
 .photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; }
-.photo:not(.photo-wide) img { aspect-ratio: 3 / 4; }
+/* 2fr at 4:3 and 1fr at 2:3 give the three photos one height. */
+.photo:not(.photo-wide) img { aspect-ratio: 2 / 3; }
 .photo figcaption { margin-top: 0.85rem; font-style: italic; color: var(--ink-soft); font-size: 1rem; }
 .shop-note { margin: 2rem 0 0; max-width: 62ch; }
 
@@ -265,7 +266,7 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-nu
 th { text-align: left; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--ink); }
 td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid rgba(21, 21, 21, 0.2); white-space: nowrap; }
 .error { color: var(--magenta-deep); font-weight: 600; }
-.sample { margin: 1rem 0 0; color: var(--ink-soft); }
+.sample { margin: 1.4rem 0 0; color: var(--ink-soft); }
 .linkish {
   font: inherit;
   color: var(--magenta);
@@ -320,6 +321,7 @@ footer p { margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--ink); }
   .card-layout { grid-template-columns: 1fr; }
   .photos { grid-template-columns: 1fr 1fr; }
   .photo-wide { grid-column: 1 / -1; }
+  .photo:not(.photo-wide) img { aspect-ratio: 3 / 4; }
   .send fieldset { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

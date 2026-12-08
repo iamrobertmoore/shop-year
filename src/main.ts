@@ -228,10 +228,16 @@ function renderStory(v: View, state: 'waiting' | 'writing' | 'failed' | 'ready',
   chart?.setNotes(placed.map((n, i) => ({ lng: n.line!.lng!, lat: n.line!.lat!, n: i + 1 })))
 }
 
+/** Shortens a long listing title at a word break, with an ellipsis. */
+const clip = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')}\u2026`)
+
 // ---------------------------------------------------------------- the card
 
 let cardUrl = ''
+let cardRun = 0
 async function renderCard(v: View, status = '') {
+  // Draws can overlap (the plain card first, then the one with the picture); only the latest may land.
+  const run = ++cardRun
   const figure = $('card-figure')
   const picture = v.card ? await loadImage(v.card) : null
   const canvas = await drawCard({
@@ -246,7 +252,7 @@ async function renderCard(v: View, status = '') {
     picture,
   })
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
-  if (!blob) return
+  if (!blob || run !== cardRun) return
   if (cardUrl) URL.revokeObjectURL(cardUrl)
   cardUrl = URL.createObjectURL(blob)
   let img = figure.querySelector('img')
@@ -314,8 +320,17 @@ async function startHome() {
     Object.assign(v, { stats: y.stats, workings: y.workings, story: y.story, card: y.card, fromDatabase: true })
     renderLedger(v)
     renderWorkings(v)
-    renderStory(v, v.story ? 'ready' : 'failed', 'The story is still being written. Come back in a minute.')
     if (v.card) void renderCard(v)
+    if (v.story) renderStory(v, 'ready')
+    else {
+      renderStory(v, 'writing')
+      try {
+        v.story = (await tellStory(ROBERT)).story
+        renderStory(v, 'ready')
+      } catch {
+        renderStory(v, 'failed', 'The story is still being written. Come back in a minute.')
+      }
+    }
   } catch {
     renderWorkings(v, true)
     renderStory(v, 'failed')
@@ -419,7 +434,7 @@ async function readFile(file: File, prefill?: { town: string; region: string; co
       <p><strong>${nf.format(lines.length)} order lines in ${nf.format(parcels)} parcels.</strong>${skipped ? ` ${skipped} had no date or country and are left out.` : ''} This is what would be sent, and nothing else:</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Date</th><th>Town</th><th>County or state</th><th>Country</th><th>Item</th><th>Qty</th></tr></thead>
-        <tbody>${head.map((r) => `<tr><td>${r.date}</td><td>${esc(r.town)}</td><td>${esc(r.region)}</td><td>${esc(r.country)}</td><td>${esc(r.item.slice(0, 48))}</td><td>${r.quantity}</td></tr>`).join('')}</tbody>
+        <tbody>${head.map((r) => `<tr><td>${r.date}</td><td>${esc(r.town)}</td><td>${esc(r.region)}</td><td>${esc(r.country)}</td><td>${esc(clip(r.item, 48))}</td><td>${r.quantity}</td></tr>`).join('')}</tbody>
       </table></div>
       ${lines.length > head.length ? `<p class="more">and ${nf.format(lines.length - head.length)} more lines like these</p>` : ''}
       <form class="send" id="send" novalidate>

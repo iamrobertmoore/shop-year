@@ -211,6 +211,7 @@ Write as the maker, in the first person ("I", "my"), talking plainly about their
 Rules:
 - Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Never say why anyone bought something, what they thought of it, or that they loved it.
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
+- Talk about kinds of thing, never about listings. When several item titles are the same kind of thing, give that kind one figure by adding their quantities together (the only sum you may do), and do not mention that it was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
 - No exclamation marks. No em dashes or en dashes: use commas and full stops.
 - Call the goods by their plain names (the names you give in "names"), not by the long listing titles.
