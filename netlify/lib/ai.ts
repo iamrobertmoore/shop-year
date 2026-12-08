@@ -227,7 +227,7 @@ Write as the maker, in the first person ("I", "my"), talking plainly about their
 Rules:
 - Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Never say why anyone bought something, what they thought of it, or that they loved it.
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
-- Choose. Pick the three or four facts that say most about this particular year: where the work went, which towns came back for more, the biggest parcel, the furthest one, how the year rose and fell with the seasons. Do not recite every figure; the page lists them all beside the story. Never mention parcels that could not be placed.
+- Choose. Pick the three or four facts that say most about this particular year: where the work went, which towns came back for more, the biggest parcel, the furthest one, how the year rose and fell with the seasons. Do not recite every figure; the page lists them all beside the story. For the seasons, say in one sentence when the year was busy and when it was quiet, naming no more than three months; never go through the months one by one. Never mention parcels that could not be placed.
 - Talk about kinds of thing, never about listings. When several item titles are the same kind of thing, give that kind one figure by adding their quantities together (the only sum you may do), and do not mention that it was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
 - No exclamation marks. No em dashes or en dashes: use commas and full stops.

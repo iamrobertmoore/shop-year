@@ -119,6 +119,7 @@ export class HarbourChart {
   }
 
   private projection(bounds: Bounds): GeoProjection {
+    this.insetTop = false
     const pad = Math.max(24, Math.min(this.w, this.h) * 0.06)
     const safe = this.o.safeArea()
     // Keep the courses clear of the cartouche when it overlays the chart.
@@ -139,14 +140,18 @@ export class HarbourChart {
     if (overlays && world) {
       const full = bottom
       bottom = 0
-      const r = wide ? this.insetRect() : null
-      const hidden = (pr: GeoProjection) => this.o.parcels.some((p) => {
-        if (p.lng === null || p.lat === null) return false
+      const under = (pr: GeoProjection, box: { x: number; y: number; w: number; h: number }) => this.o.parcels.some((p) => {
+        if (p.lng === null || p.lat === null || this.inHomeWaters(p)) return false
         const [x, y] = pr([p.lng, p.lat])!
-        const underCartouche = x > safe.left - 8 && x < safe.left + safe.width + 8 && y > this.h - safe.height - 8
-        const underInset = !!r && x > r.x - 8 && x < r.x + r.w + 8 && y > r.y - 8 && y < r.y + r.h + 8 && !this.inHomeWaters(p)
-        return underCartouche || underInset
+        return x > box.x - 8 && x < box.x + box.w + 8 && y > box.y - 8 && y < box.y + box.h + 8
       })
+      if (wide && under(fit(), this.insetRect())) {
+        this.insetTop = true
+        if (under(fit(), this.insetRect())) this.insetTop = false
+      }
+      const r = wide ? this.insetRect() : null
+      const cartouche = { x: safe.left, y: this.h - safe.height, w: safe.width, h: safe.height }
+      const hidden = (pr: GeoProjection) => under(pr, cartouche) || (!!r && under(pr, r))
       let pr = fit()
       while (hidden(pr) && bottom < full) {
         bottom = Math.min(full, bottom + this.h * 0.04)
@@ -405,6 +410,7 @@ export class HarbourChart {
     return miles
   }
 
+  private insetTop = false
   private insetRect() {
     const phone = this.w < 600
     const w = phone ? Math.round(this.w * 0.36) : Math.round(Math.min(300, Math.max(220, this.w * 0.2)))
@@ -412,6 +418,8 @@ export class HarbourChart {
     const edge = phone ? 26 : 34
     // On the live page the host's own badge sits fixed in the bottom-right corner; keep the inset clear of it.
     const bottom = phone || this.o.size ? edge : 76
+    // On a world-wide chart a far parcel can sit in the bottom-right corner; the inset then moves to the top right.
+    if (this.insetTop) return { x: this.w - edge - w, y: edge + 18, w, h }
     return { x: this.w - edge - w, y: this.h - bottom - h, w, h }
   }
 
