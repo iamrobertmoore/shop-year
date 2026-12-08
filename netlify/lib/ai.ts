@@ -204,6 +204,48 @@ export function biggestParcel(lines: AiLine[]): { town: string; country: string;
   return best
 }
 
+/** Things that happened in the year, beyond the ledger's figures, for the story to be built from. */
+export function yearMoments(lines: AiLine[], home: { town: string; country: string }): string[] {
+  const out: string[] = []
+  const byDate = [...lines].filter((l) => l.date).sort((a, b) => a.date.localeCompare(b.date) || a.parcel - b.parcel)
+  if (!byDate.length) return out
+  const where = (l: AiLine) => [l.town || l.region, l.country].filter(Boolean).join(', ')
+  const firstAbroad = byDate.find((l) => l.country && home.country && l.country !== home.country)
+  if (firstAbroad) out.push(`First parcel abroad: ${where(firstAbroad)}, on ${longDate(firstAbroad.date)}.`)
+  // The town that came back after the longest wait.
+  const visits = new Map<string, { line: AiLine; dates: string[] }>()
+  for (const l of byDate) {
+    if (!l.town) continue
+    const k = `${l.town}|${l.region}|${l.country}`
+    const v = visits.get(k) ?? { line: l, dates: [] }
+    if (v.dates.at(-1) !== l.date) v.dates.push(l.date)
+    visits.set(k, v)
+  }
+  let back: { line: AiLine; from: string; to: string; gap: number } | null = null
+  for (const v of visits.values()) {
+    for (let i = 1; i < v.dates.length; i++) {
+      const gap = dayNumber(v.dates[i]) - dayNumber(v.dates[i - 1])
+      if (gap >= 60 && (!back || gap > back.gap)) back = { line: v.line, from: v.dates[i - 1], to: v.dates[i], gap }
+    }
+  }
+  if (back) out.push(`${where(back.line)} came back: a parcel on ${longDate(back.from)}, then another ${back.gap} days later, on ${longDate(back.to)}.`)
+  // The longest spell with nothing posted, and where the next parcel went.
+  const days = [...new Set(byDate.map((l) => l.date))]
+  let quiet: { from: string; to: string; gap: number } | null = null
+  for (let i = 1; i < days.length; i++) {
+    const gap = dayNumber(days[i]) - dayNumber(days[i - 1]) - 1
+    if (gap >= 10 && (!quiet || gap > quiet.gap)) quiet = { from: days[i - 1], to: days[i], gap }
+  }
+  if (quiet) {
+    const next = byDate.find((l) => l.date === quiet.to && l.town)
+    out.push(`Longest quiet spell: ${quiet.gap} days with nothing posted after ${longDate(quiet.from)}; ${next ? `the next parcel went to ${where(next)}` : 'posting started again'} on ${longDate(quiet.to)}.`)
+  }
+  const first = byDate[0]
+  const last = byDate.at(-1)!
+  out.push(`First parcel of the year: ${where(first)}, on ${longDate(first.date)}. Last so far: ${where(last)}, on ${longDate(last.date)}.`)
+  return out
+}
+
 function dayNumber(date: string): number {
   return Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000)
 }
@@ -228,7 +270,7 @@ Write as the maker, in the first person ("I", "my"), talking plainly about their
 Rules:
 - Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Never say why anyone bought something, what they thought of it, or that they loved it.
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
-- Choose. Pick the three or four facts that say most about this particular year: where the work went, which towns came back for more, the biggest parcel, the furthest one, how the year rose and fell with the seasons. Do not recite every figure; the page lists them all beside the story. For the seasons, say in one sentence when the year was busy and when it was quiet, naming no more than three months; never go through the months one by one. Never mention parcels that could not be placed.
+- The page already prints a ledger beside the story with the totals (parcels, items, miles, towns, countries), the furthest parcel, the best seller, the town with most parcels and the biggest parcel. Use at most two of those figures in the whole story. Build the story from the moments in the year instead: when the first parcel went abroad, a town that came back months later, a long quiet spell and what came after it, where the last parcel went, how the year rose and fell with the seasons. For the seasons, say in one sentence when the year was busy and when it was quiet, naming no more than three months; never go through the months one by one. Never mention parcels that could not be placed.
 - Talk about kinds of thing, never about listings. When several item titles are the same kind of thing, give that kind one figure by adding their quantities together (the only sum you may do), and do not mention that it was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
 - No exclamation marks. No em dashes or en dashes: use commas and full stops.
@@ -238,7 +280,7 @@ Rules:
 Return JSON only, with these fields:
 - "title": at most 9 words, plain, no full stop at the end.
 - "paragraphs": 2 or 3 short paragraphs, 30 to 70 words each.
-- "notes": 3 to 5 notes to print beside towns on the map. "town" must be copied exactly from the towns list. "text" is at most 16 words: a fact about what went there or when (for example the furthest parcel, a town that ordered more than once, the first or last parcel of the year). A note must not repeat a sentence from the paragraphs: if the paragraphs already say it, choose another town or another fact.
+- "notes": 3 to 5 notes to print beside towns on the map. "town" must be copied exactly from the towns list. "text" is at most 16 words: a moment, said with what went there and when (for example the first parcel abroad, a town that came back months later, the first or last parcel of the year, the parcel after a long quiet spell). Never a bare count such as "Two parcels went here". A note must not repeat a sentence from the paragraphs or a figure from the ledger: choose another town or another moment.
 - "names": one entry for every numbered item title: {"item": its number, "name": a short plain lower-case name for what the thing is}. One to three words, singular, the words the maker would use in conversation (for example "curtain pole", "holdback", "tea towel"). Items that are the same kind of thing get the same name.`
 
 export const STORY_SCHEMA = {
@@ -334,6 +376,9 @@ export function buildStoryPrompt({ home, shopName, lines, stats }: StoryInput): 
   }
   if (stats.longestStreak && stats.longestStreak.days >= 5) out.push(`- Longest run of days with a parcel every day: ${stats.longestStreak.days} days, ${longDate(stats.longestStreak.from)} to ${longDate(stats.longestStreak.to)}.`)
   if (stats.byMonth.length === 12) out.push(`- Parcels by month: ${stats.byMonth.map((n, i) => `${MONTHS[i].slice(0, 3)} ${n}`).join(', ')}.`)
+
+  const moments = yearMoments(lines, home)
+  if (moments.length) out.push('', 'Moments in the year (worked out from the rows):', ...moments.map((m) => `- ${m}`))
 
   const shownTowns = towns.slice(0, MAX_TOWNS_IN_PROMPT)
   out.push('', `Towns (${towns.length}), most parcels first. Town, region, country: parcels, items, miles from ${home.town}, dates.`)

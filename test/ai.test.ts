@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BANNED_WORDS, STORY_INSTRUCTIONS, buildCardPrompt, buildStoryPrompt, cleanStory, envCap, fallbackName, limitWords,
-  parseJsonLoose, plainName, plainText, statsFromLines, summariseItems, summariseTowns, type AiLine,
+  parseJsonLoose, plainName, plainText, statsFromLines, summariseItems, summariseTowns, yearMoments, type AiLine,
 } from '../netlify/lib/ai'
 import year2026 from '../src/data/year-2026.json'
 
@@ -246,5 +246,20 @@ describe('biggestParcel', () => {
     expect(biggestParcel([line(1, 'York', '2026-01-02', 2), line(1, 'York', '2026-01-02', 3), line(2, 'Bath', '2026-01-01', 5)])).toEqual({
       town: 'Bath', country: 'United Kingdom', date: '2026-01-01', items: 5,
     })
+  })
+})
+
+describe('yearMoments', () => {
+  const line = (parcel: number, date: string, town: string, country = 'United Kingdom') =>
+    ({ parcel, date, town, region: '', country, item: 'pole', variation: '', quantity: 1, miles: 10 })
+  it('finds the first parcel abroad, a town that came back, the quiet spell and the last parcel', () => {
+    const m = yearMoments(
+      [line(1, '2026-01-05', 'York'), line(2, '2026-02-01', 'Lyon', 'France'), line(3, '2026-04-20', 'York'), line(4, '2026-04-21', 'Bath')],
+      { town: 'Whitstable', country: 'United Kingdom' },
+    )
+    expect(m[0]).toBe('First parcel abroad: Lyon, France, on 1 February 2026.')
+    expect(m[1]).toBe('York, United Kingdom came back: a parcel on 5 January 2026, then another 105 days later, on 20 April 2026.')
+    expect(m[2]).toBe('Longest quiet spell: 77 days with nothing posted after 1 February 2026; the next parcel went to York, United Kingdom on 20 April 2026.')
+    expect(m[3]).toContain('Last so far: Bath, United Kingdom, on 21 April 2026.')
   })
 })
