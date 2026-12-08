@@ -249,7 +249,8 @@ export async function loadStoryAndCard(slug: string, db: Queryable = database())
   const { rows } = await db.query(`SELECT to_jsonb(y) AS year FROM years AS y WHERE slug = $1`, [slug])
   const year = (rows[0]?.year ?? {}) as Record<string, unknown>
   const story = year.story ?? null
-  const hasCard = Object.entries(year).some(([k, v]) => k.startsWith('card') && v !== null && v !== false && v !== '')
+  // A card counts once its picture is stored (card_key), not while one is being drawn.
+  const hasCard = typeof year.card_key === 'string' && year.card_key !== ''
   return { story, card: hasCard ? `/api/years/${slug}/card` : null }
 }
 

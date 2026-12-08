@@ -350,7 +350,7 @@ async function startShared(slug: string) {
   const isNew = params.has('new')
   if (isNew) history.replaceState(null, '', location.pathname)
   if (v.story) renderStory(v, 'ready')
-  else if (isNew) {
+  else {
     renderStory(v, 'writing')
     try {
       const { story } = await tellStory(slug)
@@ -363,7 +363,7 @@ async function startShared(slug: string) {
     } catch (e) {
       renderStory(v, 'failed', e instanceof ApiError ? e.message : '')
     }
-  } else renderStory(v, 'failed', 'No story was written for this year.')
+  }
   await renderCard(v, isNew && !v.card ? 'Drawing the picture for your card.' : '')
   if (isNew && !v.card) $('card-draw').click()
 }

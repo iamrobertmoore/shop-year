@@ -3,6 +3,7 @@ import {
   SLUG_RE, claimStory, envCap, errorResponse, jsonResponse, loadYear, purgeYear, releaseStory, saveStory,
   statsFromLines, takeDailySlot, writeStory, yearCacheHeaders,
 } from '../lib/ai.ts'
+import { loadYear as loadYearWithStats } from '../lib/years.ts'
 
 /**
  * GET  /api/years/:slug/story  the stored story, or 404.
@@ -39,8 +40,9 @@ export default async (req: Request, context: Context) => {
   }
 
   try {
-    // Stats: lane A's SQL stats replace statsFromLines at merge (same shape).
-    const { story, model, attempts } = await writeStory({ home: year.home, shopName: year.shopName, lines: year.lines, stats: statsFromLines(year.lines) })
+    // The figures the model is given are the ones the database worked out in SQL.
+    const stats = (await loadYearWithStats(slug).catch(() => null))?.stats ?? statsFromLines(year.lines)
+    const { story, model, attempts } = await writeStory({ home: year.home, shopName: year.shopName, lines: year.lines, stats })
     await saveStory(year.id, story, model)
     await purgeYear(slug)
     console.log(`story ${slug}: written in ${attempts} attempt${attempts === 1 ? '' : 's'}`)

@@ -497,8 +497,14 @@ export class HarbourChart {
     const [x0, y0] = proj(from)!
     const [x1, y1] = proj(to)!
     const len = Math.hypot(x1 - x0, y1 - y0)
+    // A course to the far side of the world can run over the pole, off any Mercator chart: lay it as a bowed line instead.
+    const polar = [0.2, 0.35, 0.5, 0.65, 0.8].some((f) => Math.abs(interp(f)[1]) > 72)
     for (let i = 0; i <= Math.ceil(steps * t); i++) {
       const s = Math.min(t, i / steps)
+      if (polar) {
+        pts.push([lerp(x0, x1, s), lerp(y0, y1, s) - Math.sin(Math.PI * s) * len * 0.12])
+        continue
+      }
       const [x, y] = proj(interp(s))!
       pts.push([x, y - Math.sin(Math.PI * s) * len * 0.12 * Math.max(0, 1 - len / 500)])
     }
@@ -576,8 +582,12 @@ export class HarbourChart {
     ctx.fillRect(0, 0, inset, this.h)
     ctx.fillRect(this.w - inset, 0, inset, this.h)
 
-    const lngAt = (x: number) => proj.invert!([x, this.h / 2])![0]
-    const latAt = (y: number) => proj.invert!([this.w / 2, y])![1]
+    // Mercator longitude is linear in x; work it out directly so a chart wider than the world does not wrap.
+    const perPx = 180 / (Math.PI * proj.scale())
+    const tx = proj.translate()[0]
+    const lngAt = (x: number) => (x - tx) * perPx
+    const xAt = (lng: number) => tx + lng / perPx
+    const latAt = (y: number) => Math.max(-80, Math.min(80, proj.invert!([this.w / 2, y])![1]))
     const spanLng = lngAt(x1) - lngAt(x0)
     const step = [0.5, 1, 2, 5, 10, 20].find((s) => spanLng / s <= 14) ?? 30
 
@@ -592,7 +602,7 @@ export class HarbourChart {
     let k = Math.round(firstLng / step)
     let prevX = x0
     for (let lng = firstLng; lng <= lngAt(x1) + step; lng += step, k++) {
-      const x = Math.min(x1, proj([lng, latAt(this.h / 2)])![0])
+      const x = Math.min(x1, xAt(lng))
       if (k % 2 === 0) {
         ctx.fillRect(prevX, y0, x - prevX, band)
         ctx.fillRect(prevX, y1 - band, x - prevX, band)
@@ -623,9 +633,9 @@ export class HarbourChart {
       ctx.fillText(t, x, y)
     }
     for (let lng = firstLng; lng <= lngAt(x1); lng += step) {
-      const x = proj([lng, latAt(this.h / 2)])![0]
-      if (x < x0 + 40 || x > x1 - 40) continue
-      letter(`${Math.abs(lng)}°${lng < 0 ? 'W' : lng > 0 ? 'E' : ''}`, x, y0 + band + 4)
+      const x = xAt(lng)
+      if (x < x0 + 40 || x > x1 - 40 || Math.abs(lng) > 180) continue
+      letter(`${Math.abs(lng)}°${lng < 0 && lng > -180 ? 'W' : lng > 0 && lng < 180 ? 'E' : ''}`, x, y0 + band + 4)
     }
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
