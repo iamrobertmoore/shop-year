@@ -7,6 +7,7 @@ import { getDatabase } from '@netlify/database'
 import { purgeCache } from '@netlify/functions'
 import OpenAI from 'openai'
 import { GoogleGenAI } from '@google/genai'
+import { ASK_SCHEMA, cleanSpec, type AskSpec } from './ask.ts'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shapes (from the API contract)
@@ -638,7 +639,7 @@ export async function loadYear(slug: string): Promise<AiYear | null> {
 }
 
 /** Take one of today's slots for `kind`; false when the daily cap is reached. */
-export async function takeDailySlot(kind: 'story' | 'card', cap: number): Promise<boolean> {
+export async function takeDailySlot(kind: 'story' | 'card' | 'ask', cap: number): Promise<boolean> {
   if (cap <= 0) return false
   const rows = await db()`INSERT INTO ai_usage (day, kind, count) VALUES ((now() AT TIME ZONE 'UTC')::date, ${kind}, 1)
     ON CONFLICT (day, kind) DO UPDATE SET count = ai_usage.count + 1 WHERE ai_usage.count < ${cap}
@@ -719,6 +720,26 @@ export async function writeStory(input: StoryInput): Promise<{ story: Story; mod
     feedback = `Your last reply had these problems. Reply again with the full JSON, fixed:\n- ${problems.join('\n- ')}`
   }
   throw new Error('The model did not return a usable story after two tries.')
+}
+
+/** Turn a visitor's question into a query shape (never SQL). Structured output, with one retry in words. */
+export async function readQuestion(prompt: { instructions: string; input: string }): Promise<AskSpec | null> {
+  const openai = new OpenAI()
+  for (const useSchema of [true, false]) {
+    try {
+      const r = await openai.responses.create({
+        model: STORY_MODEL,
+        instructions: prompt.instructions,
+        input: prompt.input,
+        ...(useSchema ? { text: { format: { type: 'json_schema' as const, name: 'shop_year_question', strict: true, schema: ASK_SCHEMA } } } : {}),
+      })
+      return cleanSpec(parseJsonLoose(r.output_text))
+    } catch (e) {
+      if (useSchema && e instanceof OpenAI.APIError && e.status === 400) continue
+      throw e
+    }
+  }
+  return null
 }
 
 /** Draw the card with the image model. */

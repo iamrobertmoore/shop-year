@@ -78,3 +78,19 @@ export const tellStory = (slug: string) =>
 
 export const drawCard = (slug: string) =>
   call<{ url: string }>(`/api/years/${encodeURIComponent(slug)}/card`, { method: 'POST' })
+
+export interface AskReply {
+  answerable: boolean
+  answer: string
+  sql?: string
+  params?: (string | number)[]
+  rows?: { label: string; parcels: number; items: number; miles: number; first: string }[]
+  remembered: boolean
+}
+
+export const askYear = (slug: string, question: string) =>
+  call<AskReply>(`/api/years/${encodeURIComponent(slug)}/ask`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ question }),
+  })

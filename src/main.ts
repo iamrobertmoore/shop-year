@@ -3,7 +3,7 @@ import { HarbourChart, type Bounds } from './chart'
 import { drawCard, loadImage } from './card'
 import { groupParcels, longestStreak, yearStats, type PlacedLine, type Year } from './lib/stats'
 import { parseOrders, type Parcel as OutgoingLine } from './lib/parse'
-import { ApiError, createYear, drawCard as requestPicture, getYear, tellStory, type ApiYear, type Story, type Working } from './lib/api'
+import { ApiError, askYear, createYear, drawCard as requestPicture, getYear, tellStory, type ApiYear, type Story, type Working } from './lib/api'
 
 const ROBERT = 'whitstable-2026'
 /** The inset on the maker's own chart, as designed and reviewed: Britain, Channel to Firth of Forth. */
@@ -361,10 +361,12 @@ async function startHome() {
     stats: localStats(data.parcels),
     workings: [],
     story: null,
-    card: null,
+    // The maker's picture lives at a fixed address, so the first card can carry it before the database answers.
+    card: `/api/years/${ROBERT}/card`,
     fromDatabase: false,
   }
   view = v
+  askFromLink()
   startChart(v)
   renderCartouche(v)
   renderLedger(v)
@@ -415,6 +417,7 @@ async function startShared(slug: string) {
   }
   const v = fromApi(y)
   view = v
+  askFromLink()
   startChart(v)
   renderCartouche(v)
   renderLedger(v)
@@ -438,6 +441,77 @@ async function startShared(slug: string) {
   }
   await renderCard(v, isNew && !v.card ? 'Drawing the picture for your card.' : '')
   if (isNew && !v.card) $('card-draw').click()
+}
+
+// ---------------------------------------------------------------- ask the year
+
+const askForm = $<HTMLFormElement>('ask-form')
+const askInput = $<HTMLInputElement>('ask-q')
+let askRun = 0
+
+async function ask(question: string) {
+  const q = question.trim()
+  if (!q || !view?.slug) return
+  const run = ++askRun
+  const out = $('ask-answer')
+  const go = $<HTMLButtonElement>('ask-go')
+  go.disabled = true
+  out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="waiting">Reading the question, then asking the database.</p>`
+  try {
+    const r = await askYear(view.slug, q)
+    if (run !== askRun) return
+    if (!r.answerable || !r.sql) {
+      out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply">${esc(r.answer)}</p>`
+      return
+    }
+    const rows = r.rows ?? []
+    type Row = (typeof rows)[number]
+    const cols: [keyof Row, string][] = [['label', ''], ['parcels', 'parcels'], ['items', 'items'], ['miles', 'miles'], ['first', 'first']]
+    const params = (r.params ?? [])
+      .map((p, i) => `<code>$${i + 1}</code> = <code>${esc(typeof p === 'string' ? `'${p}'` : String(p))}</code>`)
+      .join(', ')
+    const table = rows.length
+      ? `<div class="table-wrap"><table><thead><tr>${cols.map(([, h]) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows
+          .map((row) => `<tr>${cols.map(([k]) => `<td>${esc(typeof row[k] === 'number' ? nf.format(row[k] as number) : String(row[k]))}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table></div>`
+      : '<p class="more">No rows.</p>'
+    out.innerHTML = `<p class="ask-said">${esc(q)}</p>
+      <p class="ask-reply">${esc(r.answer)}</p>
+      ${r.remembered ? '<p class="ask-note">Asked before, so the database answered without asking the model again.</p>' : ''}
+      <details class="workings" open>
+        <summary>The query that answered it</summary>
+        <div class="workings-body">
+          <pre><code>${esc(r.sql)}</code></pre>
+          <p class="ask-params">${params}. The first value is this year's number, so the query can only read its parcels.</p>
+          ${table}
+        </div>
+      </details>`
+  } catch (e) {
+    if (run !== askRun) return
+    out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply error">${esc(e instanceof ApiError ? e.message : 'The question could not be asked just now.')}</p>`
+  } finally {
+    if (run === askRun) go.disabled = false
+  }
+}
+
+/** A link can carry a question (?ask=...), so an answer can be shared. */
+function askFromLink() {
+  const q = params.get('ask')?.slice(0, 160).trim()
+  if (!q) return
+  askInput.value = q
+  $('ask').scrollIntoView({ block: 'start' })
+  void ask(q)
+}
+
+askForm.addEventListener('submit', (e) => {
+  e.preventDefault()
+  void ask(askInput.value)
+})
+for (const b of document.querySelectorAll<HTMLButtonElement>('#ask-try [data-q]')) {
+  b.addEventListener('click', () => {
+    askInput.value = b.dataset.q ?? ''
+    void ask(askInput.value)
+  })
 }
 
 if (isHome) void startHome()

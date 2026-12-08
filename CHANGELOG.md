@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ask the year a question. A text model through AI Gateway turns the question into one of a fixed set of query shapes (never SQL, never a number); the database runs it with every value bound as a parameter, scoped to that one year, and the page shows the answer, the SQL and its rows. A question asked before skips the model; only a hash of it is kept. A link can carry a question (`?ask=`).
+- The first card on the home page carries the drawn picture straight away.
 - Stronger figures, all in SQL: towns reached, the town with most parcels, the biggest parcel, and ties counted for the busiest day and longest run. Small peaks are no longer headline figures.
 - The story is given those figures, leaves out small peaks and unplaced parcels, and its map notes don't repeat it.
 - A made-up pottery's year at /y/made-up-pottery, one click from the headline.

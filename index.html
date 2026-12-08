@@ -69,6 +69,26 @@
         </details>
       </section>
 
+      <section class="ask" id="ask" aria-labelledby="ask-title">
+        <h2 id="ask-title">Ask the year a question</h2>
+        <p class="ask-lead">
+          A language model reads the question and picks one of a fixed set of queries. It never writes SQL and never
+          gives a number: the database runs the query on these parcels, and the answer is worded from the rows it returns.
+        </p>
+        <form class="ask-form" id="ask-form">
+          <label class="visually-hidden" for="ask-q">Your question</label>
+          <input id="ask-q" name="q" type="text" maxlength="160" autocomplete="off" placeholder="Which month was busiest?" />
+          <button class="action" type="submit" id="ask-go">Ask</button>
+        </form>
+        <p class="ask-try" id="ask-try">Try
+          <button type="button" class="linkish" data-q="Where did most parcels go?">Where did most parcels go?</button>,
+          <button type="button" class="linkish" data-q="What went furthest?">What went furthest?</button>,
+          <button type="button" class="linkish" data-q="How many parcels went abroad?">How many parcels went abroad?</button> or
+          <button type="button" class="linkish" data-q="Which day of the week do I post most?">Which day of the week do I post most?</button>
+        </p>
+        <div class="ask-answer" id="ask-answer" aria-live="polite"></div>
+      </section>
+
       <section class="card-section" id="card-section" aria-labelledby="card-title">
         <h2 id="card-title">A card for my customers</h2>
         <div class="card-layout">
