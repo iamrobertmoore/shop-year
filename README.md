@@ -1,29 +1,59 @@
-# Shop Year (working title)
+# Shop Year
 
-Drop in your orders. See how far your work travelled this year.
+[![Every parcel of my 2026 shop year on a sea chart, arcing out from Whitstable: 43,131 miles.](public/og.png)](https://shop-year.netlify.app)
 
-A small online seller drops in the year's orders export and sees every parcel on a map, with the miles it travelled, the best seller, the busiest day and a card to share with customers.
+**Drop in your orders. See how far your work travelled this year.**
+
+[Live site](https://shop-year.netlify.app) · [A made-up pottery shop's year](https://shop-year.netlify.app/y/57tv-hebden-bridge) · [The sample file](public/sample/made-up-pottery-export.csv)
+
+I make wooden curtain poles and holdbacks in Whitstable and sell them online as [creationsfromrob](https://www.etsy.com/uk/shop/creationsfromrob). Every one goes out as a parcel from my house, and all the marketplace gives me at the end of the year is a spreadsheet of where they went.
+
+Shop Year puts that spreadsheet on a sea chart. It opens on my own 2026: 77 parcels, 145 pieces, seven countries, 43,131 miles as the crow flies. The year plays out in date order on a sea chart, then I tell it in my own words and there's a card I can post to the people who bought from me.
+
+Any small seller can do the same with their own orders export. The file is read in the browser and only town, county, country, item, quantity and date are sent. Buyer names, streets, postcodes and order numbers never leave their computer.
+
+| Try this | Watch what happens |
+| --- | --- |
+| Open [the live site](https://shop-year.netlify.app) | My year plays out parcel by parcel, then the story and the numbered notes land on the chart |
+| Open "How these were worked out" under the notes | Every figure on the page, with the SQL that worked it out and the rows it returned |
+| Press "Use a made-up pottery shop's file" at the bottom | 81 order lines become a share link with its own chart, a story written from the item titles and a card with a drawn picture |
+
+## How it uses Netlify
+
+| # | What | What it does | Where |
+| --- | --- | --- | --- |
+| 1 | **Netlify Database** holds every parcel as a row | A shop's year is a share link at `/y/<slug>`, read back from Postgres | [netlify/lib/years.ts](netlify/lib/years.ts), [0001_parcels.sql](netlify/database/migrations/0001_parcels.sql) |
+| 2 | **Places are found in SQL** | 281,186 places from GeoNames live in the database. Each town is matched exactly, then allowing one slip of spelling, then by region, so "West Yirkshire" still lands in West Yorkshire. No address goes to a third-party geocoder | [netlify/lib/geocode.ts](netlify/lib/geocode.ts), [0002_places.sql](netlify/database/migrations/0002_places.sql) |
+| 3 | **The figures are SQL** | Miles, best seller, busiest day, longest run of posting days, countries and months are ten queries. The page shows each query and its rows | [statQueries in years.ts](netlify/lib/years.ts#L62) |
+| 4 | **AI Gateway writes the story** | A text model reads the item titles, the towns and the SQL figures and writes the year in the maker's voice. It also gives each listing a plain name, so "Gorgeous reclaimed wood style rustic curtain rod rail poles in various sizes..." becomes "curtain pole" on the chart and the card. The reply is checked against the data before it's stored | [netlify/lib/ai.ts](netlify/lib/ai.ts), [story.mts](netlify/functions/story.mts) |
+| 5 | **AI Gateway draws the card's picture** | An image model draws the goods as parcels on the quay of the maker's own town, as an engraving like the ones on old sea charts. The picture is kept in Netlify Blobs and set into a 1080 by 1350 card with the chart and the figures | [card.mts](netlify/functions/card.mts), [src/card.ts](src/card.ts) |
+
+Each year's API response is cached at the edge with a cache tag, and purged when its story or picture is written, so the landing page doesn't wake the database for every visitor. Story and picture calls have daily caps and uploads are rate-limited per visitor.
 
 ## Privacy
 
-The orders file is read in your browser. Only town or region, country, item, quantity and date are kept. Buyer names, streets, postcodes and order numbers never leave your computer.
+The orders export holds buyers' names and addresses. [src/lib/parse.ts](src/lib/parse.ts) reads it in the browser and keeps six fields. Order numbers are replaced by a running parcel count. The page shows the first rows of exactly what will be sent before anything goes.
 
-## Built with
+## Things that broke and how I fixed them
 
-- Netlify Database: every parcel is a row; miles, rankings and streaks are worked out in SQL.
-- Netlify AI Gateway: narrates the year from the item titles.
+- **A typo put a parcel in the wrong county.** "West Yirkshire" didn't match any region. The geocoder now falls back to trigram similarity on region names in SQL ([geocode.ts](netlify/lib/geocode.ts)).
+- **The story treated one product as two.** My holdbacks are listed twice, small and large, and the first story said they "accounted for 71 and one sold item". The prompt now adds listings of the same kind together, and a one-off migration cleared the stored story so it was written again ([0017](netlify/database/migrations/0017_retell_robert_story.sql)).
+- **The card lost its picture.** The plain card and the one with the picture were drawn at the same time, and sometimes the plain one finished last. Only the latest draw lands now ([src/main.ts](src/main.ts)).
+- **Courses over the pole.** A parcel to the far north of the map drew a great circle that looped off the top of the chart. Courses that pass above 72° north are drawn as a bowed line instead ([src/chart.ts](src/chart.ts)).
 
 ## Develop
 
 ```bash
 pnpm install
 pnpm test
-pnpm dev
+netlify dev
 ```
+
+`netlify dev` runs the site with a local database. Apply the migrations with `netlify database migrations apply`. The AI calls only run on a deployed site.
 
 ## Credits
 
-Place data from [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Place data from [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Coastlines from [Natural Earth](https://www.naturalearthdata.com/). Type is Spectral.
 
 ## Licence
 
