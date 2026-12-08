@@ -12,7 +12,7 @@ describe('statQueries', () => {
 
   it('has one query for every stat in the contract', () => {
     expect(queries.map((q) => q.key).sort()).toEqual(
-      ['bestSeller', 'busiestDay', 'byMonth', 'countries', 'furthest', 'items', 'longestStreak', 'miles', 'parcels', 'unplaced'],
+      ['bestSeller', 'biggestParcel', 'busiestDay', 'byMonth', 'countries', 'furthest', 'items', 'longestStreak', 'miles', 'parcels', 'topTown', 'towns', 'unplaced'],
     )
   })
 

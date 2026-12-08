@@ -49,7 +49,43 @@ function localStats(lines: PlacedLine[]): ApiYear['stats'] {
     bestSeller: s.bestSeller ? { item: '', kind: s.bestSeller.kind, quantity: s.bestSeller.quantity } : null,
     longestStreak: longestStreak(parcels.map((p) => p.date)),
     byMonth: s.byMonth,
+    ...townFigures(parcels),
   }
+}
+
+/** Towns reached, the town with most parcels and the biggest parcel, for the copy of the year shipped with the page. */
+function townFigures(parcels: ReturnType<typeof groupParcels>) {
+  const placed = parcels.filter((p) => p.lat != null && p.town)
+  const byTown = new Map<string, { town: string; country: string; parcels: number; first: string }>()
+  for (const p of placed) {
+    const key = `${p.town}|${p.region}|${p.country}`
+    const t = byTown.get(key) ?? { town: p.town, country: p.country, parcels: 0, first: p.date }
+    t.parcels++
+    byTown.set(key, t)
+  }
+  const top = [...byTown.values()].sort((a, b) => b.parcels - a.parcels || a.first.localeCompare(b.first))[0]
+  const big = [...parcels].sort((a, b) => b.items - a.items || a.date.localeCompare(b.date))[0]
+  return {
+    towns: byTown.size,
+    topTown: top ? { town: top.town, country: top.country, parcels: top.parcels } : null,
+    biggestParcel: big ? { town: big.town || big.region, country: big.country, date: big.date, items: big.items } : null,
+  }
+}
+
+/** Metres of pole, when the listing's variations give lengths in centimetres. */
+function poleMetres(v: View) {
+  const cm = v.lines.reduce((sum, l) => {
+    const m = /length:\s*(\d+(?:\.\d+)?)\s*cm/i.exec(l.variation)
+    return m ? sum + Number(m[1]) * l.quantity : sum
+  }, 0)
+  return Math.round(cm / 100)
+}
+
+function factsLine(v: View) {
+  const s = v.stats
+  const metres = poleMetres(v)
+  const where = s.towns ? `${nf.format(s.towns)} towns` : `${s.countries.length} ${s.countries.length === 1 ? 'country' : 'countries'}`
+  return `${nf.format(s.parcels)} parcels to ${where}${metres ? `, ${nf.format(metres)} metres of pole` : `, ${nf.format(s.items)} pieces`}.`
 }
 
 function fromApi(y: ApiYear): View {
@@ -109,7 +145,7 @@ function startChart(v: View) {
       const s = view!.stats
       if (done) {
         milesEl.textContent = nf.format(s.miles)
-        plotting.textContent = `${s.parcels} parcels, ${s.items} pieces, ${s.countries.length} ${s.countries.length === 1 ? 'country' : 'countries'}.`
+        plotting.textContent = factsLine(view!)
         return
       }
       milesEl.textContent = nf.format(Math.round(miles))
@@ -143,10 +179,7 @@ function renderCartouche(v: View) {
 function renderLedger(v: View) {
   const s = v.stats
   const k = kinds(v.lines)
-  const poleCm = v.lines.reduce((sum, l) => {
-    const m = /length:\s*(\d+(?:\.\d+)?)\s*cm/i.exec(l.variation)
-    return m ? sum + Number(m[1]) * l.quantity : sum
-  }, 0)
+  const metres = poleMetres(v)
   const rows: [string, string][] = []
   if (s.furthest) {
     const f = v.lines.find((l) => l.town === s.furthest!.town && l.country === s.furthest!.country)
@@ -156,10 +189,18 @@ function renderLedger(v: View) {
   if (k.length) {
     const made = k.map(([name, n]) => `${n} ${n === 1 ? name : plural(name)}`)
     const list = made.length > 1 ? `${made.slice(0, -1).join(', ')} and ${made.at(-1)}` : made[0]
-    rows.push(['Most made', `${list}${poleCm ? `, ${Math.round(poleCm / 100)} metres of pole in all` : ''}.`])
+    rows.push(['Most made', `${list}${metres ? `, ${nf.format(metres)} metres of pole in all` : ''}.`])
   } else rows.push(['Pieces', `${nf.format(s.items)} in ${nf.format(s.parcels)} parcels.`])
-  if (s.busiestDay) rows.push(['Busiest day', `${longDate(s.busiestDay.date)}, ${s.busiestDay.parcels} parcels.`])
-  if (s.longestStreak && s.longestStreak.days > 1)
+  if (s.topTown && s.topTown.parcels > 1)
+    rows.push(['Most parcels', `${s.topTown.town}, ${s.topTown.parcels} of them${s.towns ? `, out of ${nf.format(s.towns)} towns in all` : ''}.`])
+  if (s.biggestParcel && s.biggestParcel.items > 1)
+    rows.push(['Biggest parcel', `${s.biggestParcel.items} pieces to ${s.biggestParcel.town}, on ${longDate(s.biggestParcel.date)}.`])
+  // A busy day or a run of days is worth a line only when it is big enough to say something; a tie is said as one.
+  if (s.busiestDay && s.busiestDay.parcels >= 4) {
+    const tied = (s.busiestDay.tied ?? 1) > 1
+    rows.push([tied ? 'Joint busiest day' : 'Busiest day', `${longDate(s.busiestDay.date)}, ${s.busiestDay.parcels} parcels${tied ? ` (and ${(s.busiestDay.tied ?? 1) - 1} other day${(s.busiestDay.tied ?? 1) > 2 ? 's' : ''} like it)` : ''}.`])
+  }
+  if (s.longestStreak && s.longestStreak.days >= 5)
     rows.push(['Longest run', `${s.longestStreak.days} days in a row with a parcel out, ${longDate(s.longestStreak.from)} to ${longDate(s.longestStreak.to)}.`])
   rows.push(['Countries', s.countries.map((c) => `${c.country} ${c.parcels}`).join(', ') + '.'])
   $('ledger').innerHTML = rows.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${esc(dd)}</dd></div>`).join('')
@@ -274,6 +315,19 @@ async function renderCard(v: View, status = '') {
   const share = $('card-share')
   share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }))
   share.onclick = () => navigator.share({ files: [file], title: 'My year in parcels' }).catch(() => {})
+  const drawn = $('drawn')
+  if (picture) {
+    let pic = drawn.querySelector('img')
+    if (!pic) {
+      pic = document.createElement('img')
+      pic.width = 1024
+      pic.height = 1024
+      drawn.prepend(pic)
+    }
+    pic.src = picture.src
+    pic.alt = `An engraving-style drawing of ${whatLine(v).replace(/^of /, '').replace(/, posted.*$/, '')} wrapped as parcels on the quay at ${v.home.town}.`
+  }
+  drawn.hidden = !picture
   const draw = $('card-draw')
   draw.hidden = !!v.card || isHome
   $('card-status').textContent = status
@@ -342,6 +396,7 @@ async function startHome() {
 async function startShared(slug: string) {
   $('workshop').hidden = true
   $('home-link').hidden = false
+  $('also').innerHTML = `<a href="/">See the year this was built for</a>: a curtain-pole maker in Whitstable.`
   $('told-title').textContent = 'The year, in words'
   $('card-title').textContent = 'A card for your customers'
   $('card-lead').textContent =
@@ -387,6 +442,25 @@ async function startShared(slug: string) {
 
 if (isHome) void startHome()
 else void startShared(slugFromPath!)
+void showTotals()
+
+/** Every shop on the site added together, in one query across all their rows. */
+async function showTotals() {
+  try {
+    const res = await fetch('/api/totals')
+    if (!res.ok) return
+    const t = (await res.json()) as { shops: number; parcels: number; miles: number; countries: number; sql: string }
+    if (!t.shops) return
+    $('totals-line').textContent =
+      t.shops === 1
+        ? `So far one shop has charted its year here: ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries.`
+        : `So far ${nf.format(t.shops)} shops have charted their years here: ${nf.format(t.parcels)} parcels between them, ${nf.format(t.miles)} miles, to ${t.countries} countries.`
+    $('totals-sql').textContent = t.sql
+    $('totals').hidden = false
+  } catch {
+    // The line is a bonus; without it the page is complete.
+  }
+}
 
 // ---------------------------------------------------------------- try your own orders
 
@@ -413,7 +487,7 @@ $('sample').addEventListener('click', async () => {
     town: 'Hebden Bridge',
     region: 'West Yorkshire',
     country: 'United Kingdom',
-    shop: 'A made-up pottery (sample)',
+    shop: 'Moorside Pottery, a made-up shop',
   })
 })
 
@@ -423,8 +497,14 @@ async function readFile(file: File, prefill?: { town: string; region: string; co
     return
   }
   try {
-    const { parcels: lines, skipped } = parseOrders(await file.text())
-    if (!lines.length) throw new Error('No order lines with a date and a country were found in that file.')
+    const text = await file.text()
+    const { parcels: lines, skipped } = parseOrders(text)
+    if (!lines.length) {
+      const found = (text.split(/\r?\n/)[0] ?? '').split(',').map((c) => c.replace(/"/g, '').trim()).filter(Boolean).slice(0, 14)
+      throw new Error(
+        `No order lines with a date and a ship-to country were found in that file.${found.length ? ` Its columns are: ${found.join(', ')}.` : ''} It needs a date, a ship-to town and country, an item and a quantity.`,
+      )
+    }
     if (lines.length > MAX_LINES) throw new Error(`That file has ${nf.format(lines.length)} order lines; the limit is ${nf.format(MAX_LINES)}. Export a single year.`)
     pending = { lines, skipped }
     const parcels = new Set(lines.map((l) => l.parcel)).size

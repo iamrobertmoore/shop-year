@@ -132,6 +132,28 @@ export class HarbourChart {
       [[pad, pad + 18 + headroom], [this.w - pad, this.h - pad - bottom]],
       { type: 'MultiPoint', coordinates: [bounds[0], bounds[1], [bounds[0][0], bounds[1][1]], [bounds[1][0], bounds[0][1]]] },
     )
+    // A year that spans the globe is fitted by its width. Reserving the cartouche's height as well would shrink it
+    // to a strip with empty sides, so start from the full height and lift only while a parcel lands under the
+    // cartouche or the inset.
+    const world = bounds[1][0] - bounds[0][0] > 200
+    if (overlays && world) {
+      const full = bottom
+      bottom = 0
+      const r = wide ? this.insetRect() : null
+      const hidden = (pr: GeoProjection) => this.o.parcels.some((p) => {
+        if (p.lng === null || p.lat === null) return false
+        const [x, y] = pr([p.lng, p.lat])!
+        const underCartouche = x > safe.left - 8 && x < safe.left + safe.width + 8 && y > this.h - safe.height - 8
+        const underInset = !!r && x > r.x - 8 && x < r.x + r.w + 8 && y > r.y - 8 && y < r.y + r.h + 8 && !this.inHomeWaters(p)
+        return underCartouche || underInset
+      })
+      let pr = fit()
+      while (hidden(pr) && bottom < full) {
+        bottom = Math.min(full, bottom + this.h * 0.04)
+        pr = fit()
+      }
+      return pr
+    }
     let proj = fit()
     // On phones the inset overlays the chart: lift the world until no parcel ends underneath it.
     if (!overlays && this.w < 600 && wide) {
@@ -433,11 +455,14 @@ export class HarbourChart {
     ctx.moveTo(r.x, r.y + titleH)
     ctx.lineTo(r.x + r.w, r.y + titleH)
     ctx.stroke()
-    ctx.font = 'italic 600 13px Spectral, Georgia, serif'
+    const label = `Home waters, ${uk.length} parcels`
+    let size = 13
+    do ctx.font = `italic 600 ${size--}px Spectral, Georgia, serif`
+    while (ctx.measureText(label).width > r.w - 10 && size > 8)
     ctx.fillStyle = INK
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'center'
-    ctx.fillText(`Home waters, ${uk.length} parcels`, r.x + r.w / 2, r.y + titleH / 2 + 1)
+    ctx.fillText(label, r.x + r.w / 2, r.y + titleH / 2 + 1)
     ctx.textAlign = 'left'
   }
 

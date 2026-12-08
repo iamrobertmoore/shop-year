@@ -204,7 +204,7 @@ h2 {
 .workings-lead { max-width: 62ch; margin: 0 0 1.5rem; }
 .working { margin: 0 0 2rem; }
 .working h3 { margin: 0 0 0.6rem; font-size: 1.1rem; font-weight: 700; }
-.working pre {
+.working pre, .totals pre {
   margin: 0 0 0.9rem;
   padding: 1rem 1.15rem;
   overflow-x: auto;
@@ -224,6 +224,9 @@ h2 {
 .card-figure[aria-busy="false"] { background: none; border: 0; }
 .card-side p { max-width: 46ch; margin: 0 0 1rem; }
 .card-side .actions { margin-top: 1.5rem; }
+.drawn { margin: 2rem 0 0; max-width: 22rem; }
+.drawn img { display: block; width: 100%; height: auto; border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 4px; }
+.drawn figcaption { margin-top: 0.85rem; font-style: italic; color: var(--ink-soft); font-size: 0.95rem; }
 .card-status { color: var(--ink-soft); font-style: italic; }
 .card-status:empty { display: none; }
 
@@ -266,6 +269,10 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-nu
 th { text-align: left; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--ink); }
 td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid rgba(21, 21, 21, 0.2); white-space: nowrap; }
 .error { color: var(--magenta-deep); font-weight: 600; }
+.totals { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); }
+.totals p { margin: 0 0 0.5rem; }
+.totals .workings { margin-top: 1rem; }
+.also { margin: 1rem 0 0; font-size: 0.95rem; color: var(--ink-soft); }
 .sample { margin: 1.4rem 0 0; color: var(--ink-soft); }
 .linkish {
   font: inherit;

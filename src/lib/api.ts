@@ -15,10 +15,13 @@ export interface ApiYear {
     countries: { country: string; parcels: number }[]
     unplaced: number
     furthest: { town: string; country: string; miles: number } | null
-    busiestDay: { date: string; parcels: number } | null
+    busiestDay: { date: string; parcels: number; tied?: number } | null
     bestSeller: { item: string; kind: string; quantity: number } | null
-    longestStreak: { from: string; to: string; days: number } | null
+    longestStreak: { from: string; to: string; days: number; tied?: number } | null
     byMonth: number[]
+    towns?: number
+    topTown?: { town: string; country: string; parcels: number } | null
+    biggestParcel?: { town: string; country: string; date: string; items: number } | null
   }
   workings: Working[]
   story: Story | null

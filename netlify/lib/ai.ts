@@ -34,10 +34,13 @@ export interface YearStats {
   countries: { country: string; parcels: number }[]
   unplaced: number
   furthest: { town: string; country: string; miles: number } | null
-  busiestDay: { date: string; parcels: number } | null
+  busiestDay: { date: string; parcels: number; tied?: number } | null
   bestSeller: { item: string; kind: string; quantity: number } | null
-  longestStreak: { from: string; to: string; days: number } | null
+  longestStreak: { from: string; to: string; days: number; tied?: number } | null
   byMonth: number[]
+  towns?: number
+  topTown?: { town: string; country: string; parcels: number } | null
+  biggestParcel?: { town: string; country: string; date: string; items: number } | null
 }
 
 export interface StoryNote { town: string; text: string }
@@ -187,6 +190,19 @@ export function statsFromLines(lines: AiLine[]): YearStats {
   }
 }
 
+/** The parcel with the most items in it, read from the lines when the database has not said. */
+export function biggestParcel(lines: AiLine[]): { town: string; country: string; date: string; items: number } | null {
+  const byParcel = new Map<number, { town: string; country: string; date: string; items: number }>()
+  for (const l of lines) {
+    const p = byParcel.get(l.parcel) ?? { town: l.town || l.region, country: l.country, date: l.date, items: 0 }
+    p.items += l.quantity
+    byParcel.set(l.parcel, p)
+  }
+  let best: { town: string; country: string; date: string; items: number } | null = null
+  for (const p of byParcel.values()) if (!best || p.items > best.items || (p.items === best.items && p.date < best.date)) best = p
+  return best
+}
+
 function dayNumber(date: string): number {
   return Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000)
 }
@@ -211,6 +227,7 @@ Write as the maker, in the first person ("I", "my"), talking plainly about their
 Rules:
 - Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Never say why anyone bought something, what they thought of it, or that they loved it.
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
+- Choose. Pick the three or four facts that say most about this particular year: where the work went, which towns came back for more, the biggest parcel, the furthest one, how the year rose and fell with the seasons. Do not recite every figure; the page lists them all beside the story. Never mention parcels that could not be placed.
 - Talk about kinds of thing, never about listings. When several item titles are the same kind of thing, give that kind one figure by adding their quantities together (the only sum you may do), and do not mention that it was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
 - No exclamation marks. No em dashes or en dashes: use commas and full stops.
@@ -220,7 +237,7 @@ Rules:
 Return JSON only, with these fields:
 - "title": at most 9 words, plain, no full stop at the end.
 - "paragraphs": 2 or 3 short paragraphs, 30 to 70 words each.
-- "notes": 3 to 5 notes to print beside towns on the map. "town" must be copied exactly from the towns list. "text" is at most 16 words: a fact about what went there or when (for example the furthest parcel, a town that ordered more than once, the first or last parcel of the year).
+- "notes": 3 to 5 notes to print beside towns on the map. "town" must be copied exactly from the towns list. "text" is at most 16 words: a fact about what went there or when (for example the furthest parcel, a town that ordered more than once, the first or last parcel of the year). A note must not repeat a sentence from the paragraphs: if the paragraphs already say it, choose another town or another fact.
 - "names": one entry for every numbered item title: {"item": its number, "name": a short plain lower-case name for what the thing is}. One to three words, singular, the words the maker would use in conversation (for example "curtain pole", "holdback", "tea towel"). Items that are the same kind of thing get the same name.`
 
 export const STORY_SCHEMA = {
@@ -299,14 +316,23 @@ export function buildStoryPrompt({ home, shopName, lines, stats }: StoryInput): 
   out.push(`- Distance: ${num(stats.miles)} miles as the crow flies from ${home.town}, counting each parcel once.`)
   if (stats.countries.length) out.push(`- Countries (${stats.countries.length}), with parcels: ${stats.countries.map((c) => `${c.country} ${c.parcels}`).join(', ')}.`)
   if (stats.furthest) out.push(`- Furthest parcel: ${stats.furthest.town}, ${stats.furthest.country}, ${num(stats.furthest.miles)} miles.`)
-  if (stats.busiestDay) out.push(`- Busiest day: ${longDate(stats.busiestDay.date)}, ${stats.busiestDay.parcels} parcels.`)
+  const placedTowns = towns.filter((t) => t.miles != null)
+  out.push(`- Towns reached: ${num(stats.towns ?? placedTowns.length)}. Towns that had more than one parcel: ${num(towns.filter((t) => t.parcels > 1).length)}.`)
+  const big = stats.biggestParcel ?? biggestParcel(lines)
+  if (big && big.items > 1) out.push(`- Biggest single parcel: ${big.items} items, to ${big.town}, ${big.country}, on ${longDate(big.date)}.`)
+  if (dates.length > 1 && stats.parcels > 1) {
+    const span = dayNumber(dates[dates.length - 1]) - dayNumber(dates[0]) + 1
+    out.push(`- On average a parcel went out every ${(span / stats.parcels).toFixed(1)} days.`)
+  }
+  // Small peaks make a year sound small; they go in only when they are worth saying.
+  if (stats.busiestDay && stats.busiestDay.parcels >= 4)
+    out.push(`- Busiest day: ${longDate(stats.busiestDay.date)}, ${stats.busiestDay.parcels} parcels${(stats.busiestDay.tied ?? 1) > 1 ? ` (joint busiest with ${(stats.busiestDay.tied ?? 1) - 1} other day${(stats.busiestDay.tied ?? 1) > 2 ? 's' : ''})` : ''}.`)
   if (stats.bestSeller) {
     const n = itemNo(stats.bestSeller.item)
     out.push(`- Best seller: ${n ? `item ${n}` : `"${stats.bestSeller.item}"`}, ${num(stats.bestSeller.quantity)} sold.`)
   }
-  if (stats.longestStreak && stats.longestStreak.days > 1) out.push(`- Longest run of days with a parcel every day: ${stats.longestStreak.days} days, ${longDate(stats.longestStreak.from)} to ${longDate(stats.longestStreak.to)}.`)
+  if (stats.longestStreak && stats.longestStreak.days >= 5) out.push(`- Longest run of days with a parcel every day: ${stats.longestStreak.days} days, ${longDate(stats.longestStreak.from)} to ${longDate(stats.longestStreak.to)}.`)
   if (stats.byMonth.length === 12) out.push(`- Parcels by month: ${stats.byMonth.map((n, i) => `${MONTHS[i].slice(0, 3)} ${n}`).join(', ')}.`)
-  if (stats.unplaced) out.push(`- Parcels whose town could not be placed on the map: ${stats.unplaced}.`)
 
   const shownTowns = towns.slice(0, MAX_TOWNS_IN_PROMPT)
   out.push('', `Towns (${towns.length}), most parcels first. Town, region, country: parcels, items, miles from ${home.town}, dates.`)

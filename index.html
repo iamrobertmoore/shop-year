@@ -26,7 +26,7 @@
         <canvas id="chart" aria-hidden="true"></canvas>
         <div class="cartouche" id="cartouche">
           <h1 id="title">
-            <span class="miles"><span id="miles">0</span> miles</span>
+            <span class="miles"><span id="miles">43,131</span> miles</span>
             <span class="rest" id="what">of curtain poles and holdbacks, posted from my workshop in Whitstable in 2026.</span>
           </h1>
           <p class="shop" id="shop">
@@ -37,6 +37,7 @@
             <a class="action" id="primary" href="#your-shop">Try your own orders</a>
             <button class="replay" id="replay" type="button">Play the year again</button>
           </div>
+          <p class="also" id="also"><a href="/y/made-up-pottery">See a made-up pottery's year</a>, made from a sample file.</p>
         </div>
       </section>
 
@@ -80,6 +81,9 @@
               <button class="replay" id="card-draw" type="button" hidden>Draw the picture</button>
             </div>
             <p class="card-status" id="card-status" aria-live="polite"></p>
+            <figure class="drawn" id="drawn" hidden>
+              <figcaption>The picture on its own. An image model drew it through Netlify AI Gateway, from the item titles and the maker's town.</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -105,7 +109,7 @@
 
       <section class="yours" id="your-shop" aria-labelledby="yours-title">
         <h2 id="yours-title">Try your own orders</h2>
-        <p>Drop in your marketplace's orders export, as a CSV file, and get your own chart, story and card.</p>
+        <p>Drop in your shop's orders export, as a CSV file, and get your own chart, story and card. The order downloads from Etsy and Shopify both work, and so does any file with a date, a ship-to town and country, an item and a quantity.</p>
         <p class="privacy">
           Your file is read on this page. Only town, county, country, item, quantity and date are sent. Names, streets,
           postcodes and order numbers never leave your computer.
@@ -117,6 +121,13 @@
         </label>
         <p class="sample">No export to hand? <button type="button" class="linkish" id="sample">Use a made-up pottery shop's file</button>. Every buyer in it is invented.</p>
         <div class="result" id="result" aria-live="polite"></div>
+        <div class="totals" id="totals" hidden>
+          <p id="totals-line"></p>
+          <details class="workings">
+            <summary>The query across every shop</summary>
+            <pre><code id="totals-sql"></code></pre>
+          </details>
+        </div>
       </section>
     </main>
     <footer>

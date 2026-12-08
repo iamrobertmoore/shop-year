@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Stronger figures, all in SQL: towns reached, the town with most parcels, the biggest parcel, and ties counted for the busiest day and longest run. Small peaks are no longer headline figures.
+- The story is given those figures, leaves out small peaks and unplaced parcels, and its map notes don't repeat it.
+- A made-up pottery's year at /y/made-up-pottery, one click from the headline.
+- Years that span the globe fill the chart's width instead of shrinking to a strip.
+- The drawn picture shown large beside the card, and bigger on the card.
+- Shared links preview with their own title, miles and picture (edge function).
+- One query across every shop's year, shown under the upload.
+- Upload help names the Etsy and Shopify order exports; a file that can't be read lists its columns.
+
 - Card shows the drawn picture every time: an older draw can no longer land on top of a newer one.
 - The inset map on wide screens sits clear of the host's corner badge.
 - The story adds listings of the same kind together; the maker's own story is written again under that rule.

@@ -237,3 +237,14 @@ describe('envCap', () => {
     expect(envCap('40', 6)).toBe(40)
   })
 })
+
+describe('biggestParcel', () => {
+  it('adds the lines of one parcel and keeps the earliest of a tie', async () => {
+    const { biggestParcel } = await import('../netlify/lib/ai.ts')
+    const line = (parcel: number, town: string, date: string, quantity: number) =>
+      ({ parcel, town, region: '', country: 'United Kingdom', date, item: 'x', variation: '', quantity, lat: 1, lng: 1, miles: 10 }) as never
+    expect(biggestParcel([line(1, 'York', '2026-01-02', 2), line(1, 'York', '2026-01-02', 3), line(2, 'Bath', '2026-01-01', 5)])).toEqual({
+      town: 'Bath', country: 'United Kingdom', date: '2026-01-01', items: 5,
+    })
+  })
+})

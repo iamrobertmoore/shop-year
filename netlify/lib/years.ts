@@ -39,10 +39,13 @@ export interface YearStats {
   countries: { country: string; parcels: number }[]
   unplaced: number
   furthest: { town: string; country: string; miles: number } | null
-  busiestDay: { date: string; parcels: number } | null
+  busiestDay: { date: string; parcels: number; tied: number } | null
   bestSeller: { item: string; kind: string; quantity: number } | null
-  longestStreak: { from: string; to: string; days: number } | null
+  longestStreak: { from: string; to: string; days: number; tied: number } | null
   byMonth: number[]
+  towns: number
+  topTown: { town: string; country: string; parcels: number } | null
+  biggestParcel: { town: string; country: string; date: string; items: number } | null
 }
 
 export interface YearPayload {
@@ -121,7 +124,9 @@ LIMIT 1`,
     {
       key: 'busiestDay',
       label: 'The busiest day',
-      sql: `SELECT to_char(sale_date, 'YYYY-MM-DD') AS date, count(DISTINCT parcel)::int AS parcels
+      sql: `SELECT to_char(sale_date, 'YYYY-MM-DD') AS date, count(DISTINCT parcel)::int AS parcels,
+       -- How many days share that count, so a tie is said as a tie
+       (count(*) OVER (PARTITION BY count(DISTINCT parcel)))::int AS tied
 FROM parcels
 WHERE year_id = ${id}
 GROUP BY sale_date
@@ -153,7 +158,8 @@ runs AS (
 )
 SELECT to_char(min(sale_date), 'YYYY-MM-DD') AS "from",
        to_char(max(sale_date), 'YYYY-MM-DD') AS "to",
-       count(*)::int AS days
+       count(*)::int AS days,
+       (count(*) OVER (PARTITION BY count(*)))::int AS tied
 FROM runs
 GROUP BY run
 ORDER BY days DESC, min(sale_date)
@@ -169,6 +175,34 @@ LEFT JOIN parcels AS p
 GROUP BY m.month
 ORDER BY m.month`,
     },
+    {
+      key: 'towns',
+      label: 'Towns the parcels went to',
+      sql: `SELECT count(DISTINCT (town, region, country))::int AS towns
+FROM parcels
+WHERE year_id = ${id} AND town <> '' AND lat IS NOT NULL`,
+    },
+    {
+      key: 'topTown',
+      label: 'The town that had the most parcels',
+      sql: `SELECT town, country, count(DISTINCT parcel)::int AS parcels
+FROM parcels
+WHERE year_id = ${id} AND town <> ''
+GROUP BY town, region, country
+ORDER BY parcels DESC, min(sale_date)
+LIMIT 1`,
+    },
+    {
+      key: 'biggestParcel',
+      label: 'The biggest single parcel',
+      sql: `SELECT min(CASE WHEN town <> '' THEN town ELSE region END) AS town, min(country) AS country,
+       to_char(min(sale_date), 'YYYY-MM-DD') AS date, sum(quantity)::int AS items
+FROM parcels
+WHERE year_id = ${id}
+GROUP BY parcel
+ORDER BY items DESC, min(sale_date)
+LIMIT 1`,
+    },
   ]
 }
 
@@ -179,6 +213,8 @@ export function statsFromRows(rows: Partial<Record<keyof YearStats, Record<strin
   const busiest = first('busiestDay')
   const best = first('bestSeller')
   const streak = first('longestStreak')
+  const top = first('topTown')
+  const big = first('biggestParcel')
   return {
     parcels: Number(first('parcels')?.parcels ?? 0),
     items: Number(first('items')?.items ?? 0),
@@ -186,10 +222,13 @@ export function statsFromRows(rows: Partial<Record<keyof YearStats, Record<strin
     countries: (rows.countries ?? []).map((r) => ({ country: String(r.country), parcels: Number(r.parcels) })),
     unplaced: Number(first('unplaced')?.unplaced ?? 0),
     furthest: furthest ? { town: String(furthest.town), country: String(furthest.country), miles: Number(furthest.miles) } : null,
-    busiestDay: busiest ? { date: String(busiest.date), parcels: Number(busiest.parcels) } : null,
+    busiestDay: busiest ? { date: String(busiest.date), parcels: Number(busiest.parcels), tied: Number(busiest.tied ?? 1) } : null,
     bestSeller: best ? { item: String(best.item), kind: String(best.kind), quantity: Number(best.quantity) } : null,
-    longestStreak: streak ? { from: String(streak.from), to: String(streak.to), days: Number(streak.days) } : null,
+    longestStreak: streak ? { from: String(streak.from), to: String(streak.to), days: Number(streak.days), tied: Number(streak.tied ?? 1) } : null,
     byMonth: Array.from({ length: 12 }, (_, i) => Number((rows.byMonth ?? []).find((r) => Number(r.month) === i + 1)?.parcels ?? 0)),
+    towns: Number(first('towns')?.towns ?? 0),
+    topTown: top ? { town: String(top.town), country: String(top.country), parcels: Number(top.parcels) } : null,
+    biggestParcel: big ? { town: String(big.town), country: String(big.country), date: String(big.date), items: Number(big.items) } : null,
   }
 }
 

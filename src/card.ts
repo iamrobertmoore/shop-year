@@ -62,8 +62,8 @@ export async function drawCard(input: CardInput): Promise<HTMLCanvasElement> {
 
   // Lettering.
   const left = M + 44
-  const picSize = 250
-  const textRight = input.picture ? W - M - 44 - picSize - 36 : W - M - 44
+  const picSize = 310
+  const textRight = input.picture ? W - M - 36 - picSize - 32 : W - M - 44
   ctx.fillStyle = INK
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
@@ -91,7 +91,7 @@ export async function drawCard(input: CardInput): Promise<HTMLCanvasElement> {
   ctx.textAlign = 'left'
 
   if (input.picture) {
-    const x = W - M - 44 - picSize, y = M + chartH + 56
+    const x = W - M - 36 - picSize, y = M + chartH + 34
     ctx.save()
     ctx.beginPath()
     ctx.rect(x, y, picSize, picSize)

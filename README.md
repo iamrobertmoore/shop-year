@@ -4,7 +4,7 @@
 
 **Drop in your orders. See how far your work travelled this year.**
 
-[Live site](https://shop-year.netlify.app) · [A made-up pottery shop's year](https://shop-year.netlify.app/y/57tv-hebden-bridge) · [The sample file](public/sample/made-up-pottery-export.csv)
+[Live site](https://shop-year.netlify.app) · [A made-up pottery's year](https://shop-year.netlify.app/y/made-up-pottery) · [The sample file](public/sample/made-up-pottery-export.csv)
 
 I make wooden curtain poles and holdbacks in Whitstable and sell them online as [creationsfromrob](https://www.etsy.com/uk/shop/creationsfromrob). Every one goes out as a parcel from my house, and all the marketplace gives me at the end of the year is a spreadsheet of where they went.
 
@@ -16,7 +16,8 @@ Any small seller can do the same with their own orders export. The file is read 
 | --- | --- |
 | Open [the live site](https://shop-year.netlify.app) | My year plays out parcel by parcel, then the story and the numbered notes land on the chart |
 | Open "How these were worked out" under the notes | Every figure on the page, with the SQL that worked it out and the rows it returned |
-| Press "Use a made-up pottery shop's file" at the bottom | 81 order lines become a share link with its own chart, a story written from the item titles and a card with a drawn picture |
+| Press "See a made-up pottery's year" under the headline | A second shop's year, made from the sample file through the same upload, with its own story and picture |
+| Press "Use a made-up pottery shop's file" at the bottom | 80 order lines become a new share link with its own chart, a story written from the item titles and a card with a drawn picture |
 
 ## How it uses Netlify
 
@@ -24,11 +25,12 @@ Any small seller can do the same with their own orders export. The file is read 
 | --- | --- | --- | --- |
 | 1 | **Netlify Database** holds every parcel as a row | A shop's year is a share link at `/y/<slug>`, read back from Postgres | [netlify/lib/years.ts](netlify/lib/years.ts), [0001_parcels.sql](netlify/database/migrations/0001_parcels.sql) |
 | 2 | **Places are found in SQL** | 281,186 places from GeoNames live in the database. Each town is matched exactly, then allowing one slip of spelling, then by region, so "West Yirkshire" still lands in West Yorkshire. No address goes to a third-party geocoder | [netlify/lib/geocode.ts](netlify/lib/geocode.ts), [0002_places.sql](netlify/database/migrations/0002_places.sql) |
-| 3 | **The figures are SQL** | Miles, best seller, busiest day, longest run of posting days, countries and months are ten queries. The page shows each query and its rows | [statQueries in years.ts](netlify/lib/years.ts#L62) |
-| 4 | **AI Gateway writes the story** | A text model reads the item titles, the towns and the SQL figures and writes the year in the maker's voice. It also gives each listing a plain name, so "Gorgeous reclaimed wood style rustic curtain rod rail poles in various sizes..." becomes "curtain pole" on the chart and the card. The reply is checked against the data before it's stored | [netlify/lib/ai.ts](netlify/lib/ai.ts), [story.mts](netlify/functions/story.mts) |
-| 5 | **AI Gateway draws the card's picture** | An image model draws the goods as parcels on the quay of the maker's own town, as an engraving like the ones on old sea charts. The picture is kept in Netlify Blobs and set into a 1080 by 1350 card with the chart and the figures | [card.mts](netlify/functions/card.mts), [src/card.ts](src/card.ts) |
+| 3 | **The figures are SQL** | Miles, best seller, towns reached, the town with most parcels, the biggest parcel, busiest day and longest run (with ties counted), countries and months are thirteen queries. The page shows each query and its rows | [statQueries in years.ts](netlify/lib/years.ts#L65) |
+| 4 | **One query across every shop** | Under the upload, a line adds up every shop's year on the site in one query, and shows it | [totals.mts](netlify/functions/totals.mts) |
+| 5 | **AI Gateway writes the story** | A text model reads the item titles, the towns and the SQL figures and writes the year in the maker's voice. It also gives each listing a plain name, so "Gorgeous reclaimed wood style rustic curtain rod rail poles in various sizes..." becomes "curtain pole" on the chart and the card. The reply is checked against the data before it's stored | [netlify/lib/ai.ts](netlify/lib/ai.ts), [story.mts](netlify/functions/story.mts) |
+| 6 | **AI Gateway draws the card's picture** | An image model draws the goods as parcels on the quay of the maker's own town, as an engraving like the ones on old sea charts. The picture is kept in Netlify Blobs and set into a 1080 by 1350 card with the chart and the figures | [card.mts](netlify/functions/card.mts), [src/card.ts](src/card.ts) |
 
-Each year's API response is cached at the edge with a cache tag, and purged when its story or picture is written, so the landing page doesn't wake the database for every visitor. Story and picture calls have daily caps and uploads are rate-limited per visitor.
+A shared year's page gets its own title, miles and picture in the HTML from an edge function ([year-meta.ts](netlify/edge-functions/year-meta.ts)), so a link posted to customers previews as that shop's year. Each year's API response is cached at the edge with a cache tag, and purged when its story or picture is written, so the landing page doesn't wake the database for every visitor. Story and picture calls have daily caps and uploads are rate-limited per visitor.
 
 ## Privacy
 

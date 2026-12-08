@@ -70,3 +70,21 @@ describe('findColumns', () => {
     })
   })
 })
+
+describe('a Shopify orders export', () => {
+  it('reads the shipping columns, the line item and the timestamp, and keeps nothing personal', () => {
+    const csv = [
+      'Name,Email,Paid at,Created at,Lineitem quantity,Lineitem name,Shipping Name,Shipping Street,Shipping City,Shipping Zip,Shipping Province,Shipping Country',
+      '#1001,a@example.com,2026-03-04 10:11:12 +0000,2026-03-04 10:11:12 +0000,2,Tea towel - Blue,Sample Buyer,1 Example St,Leeds,LS1 1AA,ENG,GB',
+      '#1001,a@example.com,2026-03-04 10:11:12 +0000,2026-03-04 10:11:12 +0000,1,Mug,Sample Buyer,1 Example St,Leeds,LS1 1AA,ENG,GB',
+      '#1002,b@example.com,2026-04-05 10:11:12 +0000,2026-04-05 10:11:12 +0000,1,Mug,Sample Two,2 Example St,Austin,78701,TX,US',
+    ].join('\n')
+    const { parcels } = parseOrders(csv)
+    expect(parcels).toEqual([
+      { parcel: 1, date: '2026-03-04', town: 'Leeds', region: 'ENG', country: 'GB', item: 'Tea towel - Blue', variation: '', quantity: 2 },
+      { parcel: 1, date: '2026-03-04', town: 'Leeds', region: 'ENG', country: 'GB', item: 'Mug', variation: '', quantity: 1 },
+      { parcel: 2, date: '2026-04-05', town: 'Austin', region: 'TX', country: 'US', item: 'Mug', variation: '', quantity: 1 },
+    ])
+    expect(JSON.stringify(parcels)).not.toMatch(/Sample|Example|LS1|#100|@/)
+  })
+})
