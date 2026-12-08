@@ -1,0 +1,32 @@
+{
+  "name": "shop-year",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Drop in your orders. See how far your work travelled this year.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@netlify/database": "^2.0.4",
+    "openai": "^7.71.0",
+    "papaparse": "^5.7.1"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^6.1.2",
+    "@types/node": "^26.6.11",
+    "@types/papaparse": "^5.5.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

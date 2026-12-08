@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+*.local
+.DS_Store
+# Real order exports never enter the repo
+*Orders*.csv
+*orders*.csv

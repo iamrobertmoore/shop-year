@@ -1,0 +1,5 @@
+Sale Date,Item Name,Buyer,Quantity,Price,Ship Name,Ship Address1,Ship Address2,Ship City,Ship State,Ship Zipcode,Ship Country,Order ID,Variations
+01/08/26,Oak curtain pole,testbuyer1,1,40.00,Ada Example,1 Sample Street,,Canterbury,Kent,ZZ1 1ZZ,United Kingdom,1001,Pole length:200 cm
+02/14/26,Oak holdback,testbuyer2,2,12.00,Ben Example,2 Test Road,Flat 3,Portland,OR,99999,United States,1002,Size:Small
+12/04/26,Oak curtain pole,testbuyer3,3,55.00,Cal Example,3 Fixture Lane,,Haxby,York,ZZ2 2ZZ,United Kingdom,1003,Pole length:300 cm
+,Oak holdback,testbuyer4,1,12.00,Dee Example,4 Nowhere,,Leeds,,ZZ3 3ZZ,United Kingdom,1004,Size:Large
