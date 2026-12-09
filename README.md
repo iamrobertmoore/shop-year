@@ -15,6 +15,7 @@ Any small seller can do the same with their own orders export. The file is read 
 | Try this | Watch what happens |
 | --- | --- |
 | Open [the live site](https://shop-year.netlify.app) | My year plays out parcel by parcel, then the story and the numbered notes land on the chart |
+| Press + on the chart, or pinch it, then point at any port | The chart closes in and names every town in view; each port opens to show its parcels, dates and what was in them |
 | Open "How these were worked out" under the notes | Every figure on the page, with the SQL that worked it out and the rows it returned |
 | [Ask the year "How many parcels went abroad?"](https://shop-year.netlify.app/?ask=How%20many%20parcels%20went%20abroad%3F) or type your own question under the card | A model picks the query, the database answers it, the parcels it's about light up on the chart with the answer on the cartouche, and "See the query" shows the SQL and the rows |
 | Press "a potter in Yorkshire" or "a candle maker in North Carolina" under the headline | Two more shops' years, made from sample files through the same upload, each with its own story and picture. The US one is drawn centred on its own side of the world |

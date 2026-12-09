@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The chart zooms: + and − in its corner, a double-click, a trackpad or two-finger pinch, and a drag to move about once zoomed in. A plain scroll still scrolls the page, and one finger on a phone still scrolls until the chart is zoomed. Zoomed in, every town in view is named.
+- Point at a port of call (tap it on a phone, or tap its name) to see the town, how far it is, and each parcel's date and what was in it.
+
 - The year opens on home: the chart sits close on the seller's town, marks it with two spreading rings and "where every parcel starts", then pulls back as the first parcels leave. The month is lettered large in the corner as the year plays, and at the close a ripple runs out from home to every place a parcel reached.
 - A made-up candle maker in Asheville, North Carolina, with its own sample file, so a year that starts outside Britain is one click away. Every chart is now centred on its seller's longitude, so courses across the Pacific are drawn whole instead of split at the date line.
 - "The nearest parcel" leaves out parcels with no town (they have no distance), a parcel with no town is called that instead of a blank, and a parcel posted in the home town is "under a mile away".

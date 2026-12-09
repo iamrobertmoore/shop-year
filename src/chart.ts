@@ -276,6 +276,8 @@ export class HarbourChart {
 
   play() {
     cancelAnimationFrame(this.raf)
+    cancelAnimationFrame(this.viewAnim)
+    this.view = { k: 1, ox: 0, oy: 0 }
     const intro = !this.o.size
     this.camera = this.cameraFrom = this.cameraTo = intro ? this.homeBounds() : this.fitBounds([])
     this.cameraT = 1
@@ -440,6 +442,95 @@ export class HarbourChart {
     this.raf = requestAnimationFrame(frame)
   }
 
+  // ---------------------------------------------------------------- the visitor's zoom, pan and pointing
+
+  /** Zoom and pan on top of the camera: a point on the chart goes to k times its place, plus the offset. */
+  private view = { k: 1, ox: 0, oy: 0 }
+  private viewAnim = 0
+  /** Ports of call drawn in the last frame, so a pointer can find the parcels under it. */
+  private hits: { x: number; y: number; p: Parcel; inset: boolean }[] = []
+  /** Town names lettered in the last frame: pointing at a name opens its port too. */
+  private labelHits: { box: Box; x: number; y: number; p: Parcel; inset: boolean }[] = []
+  private insetArea: { x: number; y: number; w: number; h: number } | null = null
+
+  get zoom() { return this.view.k }
+  get playing() { return this.raf !== 0 && this.lastProgress < 1 }
+
+  private clampView(v: { k: number; ox: number; oy: number }) {
+    const k = Math.min(60, Math.max(1, v.k))
+    if (k <= 1.001) return { k: 1, ox: 0, oy: 0 }
+    // Any place on the whole chart can be brought to the middle of the frame, and no further.
+    const { w, h } = this
+    return { k, ox: Math.min(w / 2, Math.max(w / 2 - w * k, v.ox)), oy: Math.min(h / 2, Math.max(h / 2 - h * k, v.oy)) }
+  }
+
+  private settle(v: { k: number; ox: number; oy: number }, animate: boolean) {
+    if (this.playing) this.showFinished()
+    cancelAnimationFrame(this.viewAnim)
+    const to = this.clampView(v)
+    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.view = to
+      this.draw(1)
+      return
+    }
+    const from = { ...this.view }
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = easeOut(Math.min(1, (now - start) / 280))
+      this.view = { k: lerp(from.k, to.k, t), ox: lerp(from.ox, to.ox, t), oy: lerp(from.oy, to.oy, t) }
+      this.draw(1)
+      this.viewAnim = t < 1 ? requestAnimationFrame(step) : 0
+    }
+    this.viewAnim = requestAnimationFrame(step)
+  }
+
+  /** Zoom by a factor about a point on the chart. With none given, the first step in goes towards home. */
+  zoomBy(f: number, px?: number, py?: number, animate = false) {
+    const { k, ox, oy } = this.view
+    let [x, y] = [px ?? this.w / 2, py ?? this.h * 0.38]
+    if (px === undefined && k === 1 && f > 1) {
+      // Home is brought to the open water above the title box as the chart closes in on it.
+      ;[x, y] = this.projection(this.camera)([this.o.home.lng, this.o.home.lat])!
+      const k2 = k * f
+      this.settle({ k: k2, ox: this.w / 2 - x * k2, oy: this.h * 0.38 - y * k2 }, animate)
+      return
+    }
+    this.settle({ k: k * f, ox: x + (ox - x) * f, oy: y + (oy - y) * f }, animate)
+  }
+
+  panBy(dx: number, dy: number) {
+    this.settle({ ...this.view, ox: this.view.ox + dx, oy: this.view.oy + dy }, false)
+  }
+
+  resetView(animate = true) {
+    this.settle({ k: 1, ox: 0, oy: 0 }, animate)
+  }
+
+  /** The parcels at a port of call under a point, or null. Within the inset only its own ports count. */
+  portAt(x: number, y: number): { x: number; y: number; parcels: Parcel[] } | null {
+    if (this.playing) return null
+    const a = this.insetArea
+    const inInset = !!a && x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h
+    let best: (typeof this.hits)[number] | null = null
+    let bestD = this.w < 600 ? 18 : 13
+    for (const h of this.hits) {
+      if (h.inset !== inInset) continue
+      const d = Math.hypot(h.x - x, h.y - y)
+      if (d < bestD) { best = h; bestD = d }
+    }
+    if (!best) {
+      const l = this.labelHits.find((h) => h.inset === inInset && x > h.box.x - 4 && x < h.box.x + h.box.w + 4 && y > h.box.y - 4 && y < h.box.y + h.box.h + 4)
+      if (l) best = this.hits.find((h) => h.inset === l.inset && h.p.town === l.p.town && h.p.country === l.p.country) ?? null
+    }
+    if (!best) return null
+    const b = best
+    const parcels = this.hits
+      .filter((h) => h.inset === inInset && h.p.town === b.p.town && h.p.country === b.p.country && Math.hypot(h.x - b.x, h.y - b.y) < 3)
+      .map((h) => h.p)
+      .sort((p, q) => p.date.localeCompare(q.date))
+    return { x: b.x, y: b.y, parcels }
+  }
+
   showFinished() {
     cancelAnimationFrame(this.raf)
     this.raf = 0
@@ -474,6 +565,13 @@ export class HarbourChart {
     }
 
     const proj = this.projection(this.camera)
+    // The visitor's own zoom and pan sit on top of the camera: a Mercator chart scaled about a point is still one.
+    const { k: vk, ox, oy } = this.view
+    if (vk !== 1 || ox || oy) {
+      const [tx, ty] = proj.translate()
+      proj.scale(proj.scale() * vk).translate([tx * vk + ox, ty * vk + oy])
+    }
+    const zoomedIn = vk > 1.3
     const { ctx, dpr } = this
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     const zoom = proj.scale() / 1000
@@ -481,12 +579,15 @@ export class HarbourChart {
     const finished = progress >= 1
     const home = [this.o.home.lng, this.o.home.lat] as [number, number]
     const [hx, hy] = proj(home)!
-    const spanLng = this.camera[1][0] - this.camera[0][0]
+    const spanLng = (this.camera[1][0] - this.camera[0][0]) / vk
+    this.hits = []
+    this.labelHits = []
 
     this.drawBase(proj, zoom > 3)
     const miles = this.drawCourses(proj, shownPlaced, day, current, finished)
     const phone = this.w < 600
-    const inset = this.wantsInset(spanLng) ? this.insetRect() : null
+    const inset = !zoomedIn && this.wantsInset(spanLng * vk) ? this.insetRect() : null
+    this.insetArea = inset
     const safe = this.o.safeArea()
     const insetBox: Box[] = inset ? [{ x: inset.x - 6, y: inset.y - 6, w: inset.w + 12, h: inset.h + 12 }] : []
     // Places already lettered: the rose keeps clear of them.
@@ -511,7 +612,7 @@ export class HarbourChart {
     // A smaller rose is tried before giving up, so a narrow chart still carries one.
     const full = phone ? 20 : Math.max(22, Math.min(52, this.w * 0.032))
     const spots: [number, number][] = [[-40, 47], [-46, 33], [-30, 55], [-12.5, 48.5], [-35, 42], [-48, 40], [-28, 47], [-52, 30], [-25, 12], [-22, -2], [-105, 8], [-110, 12], [-100, 4], [-30, 60], [-35, 60], [-25, 60]]
-    rose: for (const r of [full, full * 0.85, Math.min(full, 14)]) {
+    rose: for (const r of zoomedIn ? [] : [full, full * 0.85, Math.min(full, 14)]) {
       for (const spot of spots) {
         const [rx, ry] = proj(spot)!
         const ok =
@@ -545,7 +646,11 @@ export class HarbourChart {
     if (!finished && !this.o.size) this.drawMonth(day)
     if (current && !finished && day - dayOfYear(current.date) > this.flightDays) this.placeName(proj, current)
     if (finished && this.focus) this.nameFocus(proj, (p) => !inset || !this.inHomeWaters(p))
-    else if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
+    else if (finished) {
+      // Zoomed in, every port of call in view is named, as many as fit without touching.
+      if (zoomedIn) this.nameTowns(proj, () => true, 60)
+      this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
+    }
     if (inset) {
       this.collectEnds = false
       this.drawInset(inset, shownPlaced, day, current, finished)
@@ -663,6 +768,7 @@ export class HarbourChart {
         ctx.fill()
       } else {
         if (this.collectEnds) this.ends.push([x, y])
+        if (finished) this.hits.push({ x, y, p, inset: !this.collectEnds })
         // Landing: a ring spreads from the port of call and fades, as a sounding on still water.
         // At the close every port of call rings once more, the ripple running outward from home.
         const ringT = finished
@@ -842,21 +948,30 @@ export class HarbourChart {
 
   /** Letter the towns that answer a question, a few at most so the chart stays a chart. */
   private nameFocus(proj: GeoProjection, only: (p: Parcel) => boolean) {
+    this.nameTowns(proj, (p) => !!this.focus?.has(p.id) && only(p), 6)
+  }
+
+  private nameTowns(proj: GeoProjection, only: (p: Parcel) => boolean, max: number) {
     const font = '600 12px Spectral, Georgia, serif'
     const [hx, hy] = proj([this.o.home.lng, this.o.home.lat])!
     // Home is lettered already; a town whose name would sit on another name is left to its dot.
     const taken: Box[] = [this.labelBox(this.o.home.town.toUpperCase(), hx, hy + 13, '700 12px Spectral, Georgia, serif')]
     const seen = new Set<string>()
     for (const p of this.placed) {
-      if (!this.focus?.has(p.id) || !only(p) || seen.has(p.town) || !p.town) continue
+      if (!only(p) || seen.has(p.town) || !p.town) continue
       seen.add(p.town)
       const [x, y] = proj([p.lng!, p.lat!])!
+      if (x < 20 || y < 30 || x > this.w - 20 || y > this.h - 20) continue
+      const safe = this.o.safeArea()
+      if (safe && x > safe.left - 8 && x < safe.left + safe.width + 120 && y > this.h - safe.height - 8) continue
       const box = this.labelBox(p.town.toUpperCase(), x, y, font)
+      if (box.x < 16) continue
       const pad = 3
       if (taken.some((b) => box.x < b.x + b.w + pad && box.x + box.w + pad > b.x && box.y < b.y + b.h + pad && box.y + box.h + pad > b.y)) continue
       taken.push(box)
       this.placeName(proj, p)
-      if (taken.length > 6) break
+      this.labelHits.push({ box, x, y, p, inset: !this.collectEnds })
+      if (taken.length > max) break
     }
   }
 

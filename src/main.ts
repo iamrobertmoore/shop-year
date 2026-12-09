@@ -176,12 +176,160 @@ function startChart(v: View) {
   if (reduced || askedByLink) chart.showFinished()
   else chart.play()
   if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
+  syncZoom()
 }
+
+// ---------------------------------------------------------------- zooming in, and the ports of call
+
+const canvas = $<HTMLCanvasElement>('chart')
+const port = $('port')
+const zoomOut = $<HTMLButtonElement>('zoom-out')
+const zoomWhole = $('zoom-whole')
+
+function syncZoom() {
+  const k = chart?.zoom ?? 1
+  canvas.classList.toggle('zoomed', k > 1)
+  zoomOut.disabled = k <= 1
+  zoomWhole.hidden = k <= 1
+}
+
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+function itemsLine(p: { lines: PlacedLine[]; items: number }) {
+  const k = kinds(p.lines)
+  if (!k.length) return `${p.items} ${p.items === 1 ? 'piece' : 'pieces'}`
+  return k.map(([name, n]) => `${n} ${n === 1 ? name : plural(name)}`).join(', ')
+}
+
+function showPort(x: number, y: number, pinned: boolean) {
+  const hit = chart?.portAt(x, y)
+  canvas.classList.toggle('over-port', !!hit)
+  if (!hit) {
+    if (!port.classList.contains('pinned') || pinned) hidePort()
+    return
+  }
+  const [p] = hit.parcels
+  const n = hit.parcels.length
+  const items = hit.parcels.reduce((a, q) => a + q.items, 0)
+  const place = p.town ? `${p.town}${p.country && p.country !== view?.home.country ? `, ${p.country}` : ''}` : `A town not given, ${p.country}`
+  const away = p.miles === null ? '' : p.miles < 1 ? ', in town' : `, ${nf.format(Math.round(p.miles))} miles away`
+  const shown = hit.parcels.slice(0, 6)
+  port.innerHTML = `<p class="port-town"></p><p class="port-sum"></p><ul>${shown.map(() => '<li><span class="d"></span><span class="i"></span></li>').join('')}</ul>${n > 6 ? '<p class="more"></p>' : ''}`
+  port.querySelector('.port-town')!.textContent = place
+  port.querySelector('.port-sum')!.textContent = `${n} ${n === 1 ? 'parcel' : 'parcels'}, ${items} ${items === 1 ? 'piece' : 'pieces'}${away}`
+  port.querySelectorAll('li').forEach((li, i) => {
+    li.querySelector('.d')!.textContent = shortDate(shown[i].date)
+    li.querySelector('.i')!.textContent = itemsLine(shown[i])
+  })
+  if (n > 6) port.querySelector('.more')!.textContent = `and ${n - 6} more`
+  port.hidden = false
+  port.classList.toggle('pinned', pinned)
+  // Beside the dot, on whichever side has room, kept inside the chart.
+  const w = port.offsetWidth
+  const h = port.offsetHeight
+  const left = x + 16 + w < canvas.clientWidth - 12 ? x + 16 : Math.max(12, x - 16 - w)
+  const top = Math.min(Math.max(12, y - h / 2), canvas.clientHeight - h - 12)
+  port.style.left = `${left}px`
+  port.style.top = `${top}px`
+}
+
+function hidePort() {
+  port.hidden = true
+  port.classList.remove('pinned')
+}
+
+const at = (e: { clientX: number; clientY: number }) => {
+  const r = canvas.getBoundingClientRect()
+  return [e.clientX - r.left, e.clientY - r.top] as const
+}
+
+$('zoom-in').addEventListener('click', () => { hidePort(); chart?.zoomBy(2, undefined, undefined, true); syncZoom() })
+zoomOut.addEventListener('click', () => { hidePort(); chart?.zoomBy(0.5, undefined, undefined, true); syncZoom() })
+zoomWhole.addEventListener('click', () => { hidePort(); chart?.resetView(); syncZoom() })
+
+// A trackpad pinch arrives as a wheel with the control key held; a plain wheel still scrolls the page.
+canvas.addEventListener('wheel', (e) => {
+  if (!chart || !e.ctrlKey) return
+  e.preventDefault()
+  hidePort()
+  const [x, y] = at(e)
+  chart.zoomBy(Math.exp(-e.deltaY * 0.012), x, y)
+  syncZoom()
+}, { passive: false })
+
+canvas.addEventListener('dblclick', (e) => {
+  if (!chart) return
+  hidePort()
+  const [x, y] = at(e)
+  chart.zoomBy(e.shiftKey ? 0.5 : 2, x, y, true)
+  syncZoom()
+})
+
+// Pointers: one drags the zoomed chart about, two pinch it; a press that barely moves is a tap on a port.
+const pointers = new Map<number, { x: number; y: number }>()
+let pressed: { x: number; y: number; moved: boolean } | null = null
+let pinchFrom = 0
+
+canvas.addEventListener('pointerdown', (e) => {
+  const [x, y] = at(e)
+  pointers.set(e.pointerId, { x, y })
+  if (pointers.size === 1) pressed = { x, y, moved: false }
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]
+    pinchFrom = Math.hypot(a.x - b.x, a.y - b.y)
+    if (pressed) pressed.moved = true
+  }
+  if ((chart?.zoom ?? 1) > 1 || pointers.size === 2) canvas.setPointerCapture(e.pointerId)
+})
+
+canvas.addEventListener('pointermove', (e) => {
+  const [x, y] = at(e)
+  const was = pointers.get(e.pointerId)
+  if (!was) {
+    if (e.pointerType === 'mouse' && !port.classList.contains('pinned')) showPort(x, y, false)
+    return
+  }
+  pointers.set(e.pointerId, { x, y })
+  if (!chart) return
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]
+    const d = Math.hypot(a.x - b.x, a.y - b.y)
+    if (pinchFrom > 0) chart.zoomBy(d / pinchFrom, (a.x + b.x) / 2, (a.y + b.y) / 2)
+    pinchFrom = d
+    hidePort()
+    syncZoom()
+    return
+  }
+  if (pressed && Math.hypot(x - pressed.x, y - pressed.y) > 5) pressed.moved = true
+  if (pressed?.moved && chart.zoom > 1) {
+    canvas.classList.add('dragging')
+    hidePort()
+    chart.panBy(x - was.x, y - was.y)
+  }
+})
+
+const release = (e: PointerEvent) => {
+  const [x, y] = at(e)
+  pointers.delete(e.pointerId)
+  canvas.classList.remove('dragging')
+  if (pointers.size < 2) pinchFrom = 0
+  if (e.type === 'pointerup' && pressed && !pressed.moved && pointers.size === 0) showPort(x, y, true)
+  if (pointers.size === 0) pressed = null
+}
+canvas.addEventListener('pointerup', release)
+canvas.addEventListener('pointercancel', release)
+canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'mouse' && !port.classList.contains('pinned')) { hidePort(); canvas.classList.remove('over-port') }
+})
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePort() })
+document.addEventListener('pointerdown', (e) => { if (e.target !== canvas && !port.contains(e.target as Node)) hidePort() })
 
 $('replay').addEventListener('click', () => {
   if ($('asked').hidden === false) showOnChart(null)
   if (reduced) chart?.showFinished()
   else chart?.play()
+  hidePort()
+  syncZoom()
 })
 
 function renderCartouche(v: View) {

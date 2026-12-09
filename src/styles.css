@@ -40,7 +40,46 @@ a:hover { color: var(--magenta-deep); text-decoration-thickness: 2px; }
 
 /* The chart */
 .chart { position: relative; height: 100svh; min-height: 560px; }
-#chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+#chart.zoomed { touch-action: none; cursor: grab; }
+#chart.zoomed.dragging { cursor: grabbing; }
+#chart.over-port { cursor: pointer; }
+
+/* Zoom, lettered like the chart's own furniture */
+.zoom { position: absolute; top: 2.6rem; right: 2.6rem; display: flex; gap: 0.4rem; align-items: start; }
+.zoom button {
+  font: 600 1.15rem/1 Spectral, Georgia, serif;
+  min-width: 2.4rem; height: 2.4rem;
+  background: var(--sea); color: var(--ink);
+  border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 2px;
+  cursor: pointer;
+}
+.zoom button:hover:not(:disabled) { background: var(--ink); color: var(--sea); }
+.zoom button:disabled { color: color-mix(in srgb, var(--ink) 30%, transparent); cursor: default; }
+.zoom button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 3px; }
+.zoom .zoom-whole { font: italic 400 0.95rem/1 Spectral, Georgia, serif; padding: 0 0.8rem; }
+.zoom .zoom-whole[hidden] { display: none; }
+
+/* A port of call, opened by pointing at it */
+.port {
+  position: absolute; z-index: 3; pointer-events: none;
+  width: max-content; max-width: 17rem;
+  background: var(--sea); border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px;
+  padding: 0.7rem 0.9rem 0.75rem;
+  font-size: 0.92rem; line-height: 1.35;
+  box-shadow: 0 6px 18px rgb(21 21 21 / 0.12);
+}
+.port.pinned { pointer-events: auto; }
+.port .port-town { margin: 0; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.85rem; }
+.port .port-sum { margin: 0.15rem 0 0.45rem; font-style: italic; color: var(--ink-soft); }
+.port ul { list-style: none; margin: 0; padding: 0; }
+.port li { display: flex; gap: 0.6rem; }
+.port li .d { flex: none; width: 3.9rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.port .more { margin: 0.3rem 0 0; font-style: italic; color: var(--ink-soft); }
+@media (max-width: 760px) {
+  .zoom { top: 1.9rem; right: 1.6rem; }
+  .zoom button { min-width: 2.2rem; height: 2.2rem; }
+}
 
 .cartouche {
   position: absolute;
