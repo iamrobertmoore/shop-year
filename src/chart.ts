@@ -592,7 +592,7 @@ export class HarbourChart {
     const insetBox: Box[] = inset ? [{ x: inset.x - 6, y: inset.y - 6, w: inset.w + 12, h: inset.h + 12 }] : []
     // Places already lettered: the rose keeps clear of them.
     const taken: Box[] = [this.labelBox(this.o.home.town.toUpperCase(), hx, hy + 13, '700 12px Spectral, Georgia, serif')]
-    if (spanLng > 40) {
+    if (spanLng > 40 && !zoomedIn) {
       // On a phone the basin is narrow, so the name breaks over lines as charts letter it.
       const forms = phone ? [['NORTH ATLANTIC OCEAN', 11], ['NORTH ATLANTIC\nOCEAN', 10], ['NORTH\nATLANTIC\nOCEAN', 10]] as const : [['NORTH ATLANTIC OCEAN', 15]] as const
       const spots: [number, number][] = phone ? [[-38, 28], [-42, 32], [-35, 34], [-45, 26], [-32, 30], [-40, 38], [-55, 30], [-58, 27], [-52, 33], [-60, 31]] : [[-36, 34], [-38, 24], [-42, 30], [-45, 36], [-30, 40]]
