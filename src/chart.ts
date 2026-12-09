@@ -658,23 +658,32 @@ export class HarbourChart {
   }
 
   /** A great-circle course, bowed slightly so short coastal runs still read as lines laid on a chart. */
+  /** Great-circle points for each course, worked out once: a frame only projects them. */
+  private courseCache = new Map<string, { interp: (t: number) => [number, number]; samples: [number, number][]; polar: boolean }>()
   private course(proj: GeoProjection, from: [number, number], to: [number, number], t: number) {
-    const interp = geoInterpolate(from, to)
     const steps = 32
+    const key = `${from}|${to}`
+    let c = this.courseCache.get(key)
+    if (!c) {
+      const interp = geoInterpolate(from, to)
+      // A course to the far side of the world can run over the pole, off any Mercator chart: lay it as a bowed line instead.
+      const polar = [0.2, 0.35, 0.5, 0.65, 0.8].some((f) => Math.abs(interp(f)[1]) > 72)
+      c = { interp, polar, samples: Array.from({ length: steps + 1 }, (_, i) => interp(i / steps)) }
+      this.courseCache.set(key, c)
+    }
     const pts: [number, number][] = []
     const [x0, y0] = proj(from)!
     const [x1, y1] = proj(to)!
     const len = Math.hypot(x1 - x0, y1 - y0)
-    // A course to the far side of the world can run over the pole, off any Mercator chart: lay it as a bowed line instead.
-    const polar = [0.2, 0.35, 0.5, 0.65, 0.8].some((f) => Math.abs(interp(f)[1]) > 72)
+    const bow = len * 0.12 * Math.max(0, 1 - len / 500)
     for (let i = 0; i <= Math.ceil(steps * t); i++) {
       const s = Math.min(t, i / steps)
-      if (polar) {
+      if (c.polar) {
         pts.push([lerp(x0, x1, s), lerp(y0, y1, s) - Math.sin(Math.PI * s) * len * 0.12])
         continue
       }
-      const [x, y] = proj(interp(s))!
-      pts.push([x, y - Math.sin(Math.PI * s) * len * 0.12 * Math.max(0, 1 - len / 500)])
+      const [x, y] = proj(s === i / steps ? c.samples[i] : c.interp(s))!
+      pts.push([x, y - Math.sin(Math.PI * s) * bow])
     }
     return pts
   }
