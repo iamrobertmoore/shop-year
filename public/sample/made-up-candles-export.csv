@@ -1,0 +1,80 @@
+Sale Date,Item Name,Buyer,Quantity,Price,Order ID,Ship Name,Ship Address1,Ship City,Ship State,Ship Zipcode,Ship Country,Variations
+01/05/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 57,2,30.00,5877,Sample Buyer 57,57 Example Street,Chattanooga,TN,00000,United States,Size:12 oz
+01/05/26,"Travel tin candle, campfire coffee",Sample Buyer 57,1,14.00,5877,Sample Buyer 57,57 Example Street,Chattanooga,TN,00000,United States,Size:4 oz
+01/07/26,"Travel tin candle, campfire coffee",Sample Buyer 11,1,14.00,6510,Sample Buyer 11,11 Example Street,Boston,MA,00000,United States,Size:4 oz
+01/24/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 63,1,30.00,5980,Sample Buyer 63,63 Example Street,Providence,RI,00000,United States,Size:12 oz
+01/25/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 72,1,22.00,5795,Sample Buyer 72,72 Example Street,San Diego,CA,00000,United States,Size:8 oz
+02/09/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 74,1,30.00,5506,Sample Buyer 74,74 Example Street,Portland,OR,00000,United States,Size:12 oz
+02/11/26,Gift box of three mini candles,Sample Buyer 96,1,36.00,6886,Sample Buyer 96,96 Example Street,San Francisco,CA,00000,United States,"Scents:Pine, cedar, honeysuckle"
+02/16/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 1,1,30.00,6694,Sample Buyer 1,1 Example Street,New Orleans,LA,00000,United States,Size:12 oz
+02/18/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 13,1,30.00,5833,Sample Buyer 13,13 Example Street,Cincinnati,OH,00000,United States,Size:12 oz
+02/20/26,Gift box of three mini candles,Sample Buyer 81,1,36.00,5610,Sample Buyer 81,81 Example Street,Asheville,NC,00000,United States,"Scents:Pine, cedar, honeysuckle"
+02/20/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 91,1,30.00,6396,Sample Buyer 91,91 Example Street,Buffalo,NY,00000,United States,Size:12 oz
+02/27/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 42,2,22.00,6153,Sample Buyer 42,42 Example Street,Atlanta,GA,00000,United States,Size:8 oz
+03/11/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 68,1,22.00,6470,Sample Buyer 68,68 Example Street,Ithaca,NY,00000,United States,Size:8 oz
+03/12/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 30,1,22.00,6626,Sample Buyer 30,30 Example Street,Charlotte,NC,00000,United States,Size:8 oz
+03/12/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 30,1,12.00,6626,Sample Buyer 30,30 Example Street,Charlotte,NC,00000,United States,Scent:Honeysuckle
+03/13/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 61,1,12.00,5784,Sample Buyer 61,61 Example Street,Charleston,SC,00000,United States,Scent:Honeysuckle
+03/13/26,"Travel tin candle, campfire coffee",Sample Buyer 39,1,14.00,6247,Sample Buyer 39,39 Example Street,Los Angeles,CA,00000,United States,Size:4 oz
+03/18/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 20,1,30.00,6810,Sample Buyer 20,20 Example Street,Atlanta,GA,00000,United States,Size:12 oz
+03/21/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 5,1,22.00,5340,Sample Buyer 5,5 Example Street,Charleston,SC,00000,United States,Size:8 oz
+04/06/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 93,1,22.00,5525,Sample Buyer 93,93 Example Street,Boulder,CO,00000,United States,Size:8 oz
+05/05/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 6,1,30.00,6117,Sample Buyer 6,6 Example Street,Columbus,OH,00000,United States,Size:12 oz
+05/09/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 37,1,30.00,6924,Sample Buyer 37,37 Example Street,Asheville,NC,00000,United States,Size:12 oz
+05/12/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 29,1,12.00,6043,Sample Buyer 29,29 Example Street,Indianapolis,IN,00000,United States,Scent:Honeysuckle
+05/16/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 69,1,30.00,6083,Sample Buyer 69,69 Example Street,Edinburgh,City of Edinburgh,00000,United Kingdom,Size:12 oz
+05/21/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 66,1,22.00,6953,Sample Buyer 66,66 Example Street,Black Mountain,NC,00000,United States,Size:8 oz
+05/24/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 22,1,30.00,6327,Sample Buyer 22,22 Example Street,Chicago,IL,00000,United States,Size:12 oz
+05/25/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 18,1,22.00,5935,Sample Buyer 18,18 Example Street,Black Mountain,NC,00000,United States,Size:8 oz
+05/25/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 18,1,22.00,5935,Sample Buyer 18,18 Example Street,Black Mountain,NC,00000,United States,Size:8 oz
+05/27/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 92,1,30.00,5912,Sample Buyer 92,92 Example Street,Pittsburgh,PA,00000,United States,Size:12 oz
+05/28/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 19,1,30.00,5354,Sample Buyer 19,19 Example Street,Phoenix,AZ,00000,United States,Size:12 oz
+05/29/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 81,1,30.00,5707,Sample Buyer 81,81 Example Street,Charlotte,NC,00000,United States,Size:12 oz
+06/02/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 91,2,22.00,5717,Sample Buyer 91,91 Example Street,Seattle,WA,00000,United States,Size:8 oz
+06/13/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 44,1,30.00,6834,Sample Buyer 44,44 Example Street,Brooklyn,NY,00000,United States,Size:12 oz
+06/28/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 90,1,12.00,6880,Sample Buyer 90,90 Example Street,Portland,OR,00000,United States,Scent:Honeysuckle
+06/29/26,"Travel tin candle, campfire coffee",Sample Buyer 31,2,14.00,6433,Sample Buyer 31,31 Example Street,Nashville,TN,00000,United States,Size:4 oz
+07/11/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 53,1,12.00,6843,Sample Buyer 53,53 Example Street,Oakland,CA,00000,United States,Scent:Honeysuckle
+07/12/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 94,1,22.00,6593,Sample Buyer 94,94 Example Street,Chicago,IL,00000,United States,Size:8 oz
+07/24/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 79,1,30.00,6287,Sample Buyer 79,79 Example Street,Asheville,NC,00000,United States,Size:12 oz
+08/04/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 20,2,12.00,5452,Sample Buyer 20,20 Example Street,Philadelphia,PA,00000,United States,Scent:Honeysuckle
+08/04/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 20,2,30.00,5452,Sample Buyer 20,20 Example Street,Philadelphia,PA,00000,United States,Size:12 oz
+08/08/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 4,1,30.00,6018,Sample Buyer 4,4 Example Street,Savannah,GA,00000,United States,Size:12 oz
+08/10/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 34,1,30.00,5757,Sample Buyer 34,34 Example Street,Minneapolis,MN,00000,United States,Size:12 oz
+08/19/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 77,1,30.00,6770,Sample Buyer 77,77 Example Street,Tokyo,Tokyo,00000,Japan,Size:12 oz
+08/21/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 49,1,30.00,5578,Sample Buyer 49,49 Example Street,Brooklyn,NY,00000,United States,Size:12 oz
+08/22/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 52,2,22.00,6260,Sample Buyer 52,52 Example Street,Nashville,TN,00000,United States,Size:8 oz
+09/04/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 34,1,22.00,6533,Sample Buyer 34,34 Example Street,Brooklyn,NY,00000,United States,Size:8 oz
+09/05/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 59,1,22.00,6170,Sample Buyer 59,59 Example Street,Anchorage,AK,00000,United States,Size:8 oz
+09/08/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 26,1,30.00,6719,Sample Buyer 26,26 Example Street,Boston,MA,00000,United States,Size:12 oz
+09/12/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 57,1,22.00,5392,Sample Buyer 57,57 Example Street,Ann Arbor,MI,00000,United States,Size:8 oz
+10/04/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 62,1,22.00,5300,Sample Buyer 62,62 Example Street,Honolulu,HI,00000,United States,Size:8 oz
+10/04/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 78,1,22.00,5316,Sample Buyer 78,78 Example Street,Denver,CO,00000,United States,Size:8 oz
+10/10/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 43,2,30.00,6348,Sample Buyer 43,43 Example Street,Raleigh,NC,00000,United States,Size:12 oz
+10/22/26,Gift box of three mini candles,Sample Buyer 10,1,36.00,5636,Sample Buyer 10,10 Example Street,Los Angeles,CA,00000,United States,"Scents:Pine, cedar, honeysuckle"
+10/29/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 15,2,22.00,5544,Sample Buyer 15,15 Example Street,Austin,TX,00000,United States,Size:8 oz
+11/02/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 35,1,22.00,5952,Sample Buyer 35,35 Example Street,Durham,NC,00000,United States,Size:8 oz
+11/04/26,"Travel tin candle, campfire coffee",Sample Buyer 77,1,14.00,5412,Sample Buyer 77,77 Example Street,Knoxville,TN,00000,United States,Size:4 oz
+11/05/26,Gift box of three mini candles,Sample Buyer 30,1,36.00,5753,Sample Buyer 30,30 Example Street,Berlin,Berlin,00000,Germany,"Scents:Pine, cedar, honeysuckle"
+11/08/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 22,1,12.00,6618,Sample Buyer 22,22 Example Street,Richmond,VA,00000,United States,Scent:Honeysuckle
+11/09/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 91,1,22.00,5232,Sample Buyer 91,91 Example Street,Dublin,Dublin,00000,Ireland,Size:8 oz
+11/12/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 34,1,22.00,5466,Sample Buyer 34,34 Example Street,Houston,TX,00000,United States,Size:8 oz
+11/13/26,Gift box of three mini candles,Sample Buyer 58,2,36.00,6363,Sample Buyer 58,58 Example Street,Seattle,WA,00000,United States,"Scents:Pine, cedar, honeysuckle"
+11/22/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 47,1,12.00,6643,Sample Buyer 47,47 Example Street,Atlanta,GA,00000,United States,Scent:Honeysuckle
+11/24/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 67,1,30.00,5693,Sample Buyer 67,67 Example Street,Asheville,NC,00000,United States,Size:12 oz
+11/26/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 66,1,30.00,6759,Sample Buyer 66,66 Example Street,Vancouver,BC,00000,Canada,Size:12 oz
+11/28/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 2,1,22.00,6210,Sample Buyer 2,2 Example Street,London,Greater London,00000,United Kingdom,Size:8 oz
+12/03/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 61,1,30.00,6560,Sample Buyer 61,61 Example Street,Chicago,IL,00000,United States,Size:12 oz
+12/04/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 40,1,12.00,6830,Sample Buyer 40,40 Example Street,Knoxville,TN,00000,United States,Scent:Honeysuckle
+12/06/26,"Travel tin candle, campfire coffee",Sample Buyer 50,1,14.00,6161,Sample Buyer 50,50 Example Street,St. Louis,MO,00000,United States,Size:4 oz
+12/08/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 19,1,22.00,5548,Sample Buyer 19,19 Example Street,Raleigh,NC,00000,United States,Size:8 oz
+12/08/26,"Travel tin candle, campfire coffee",Sample Buyer 17,1,14.00,5837,Sample Buyer 17,17 Example Street,Toronto,ON,00000,Canada,Size:4 oz
+12/08/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 17,1,12.00,5837,Sample Buyer 17,17 Example Street,Toronto,ON,00000,Canada,Scent:Honeysuckle
+12/09/26,"Soy candle in an amber jar, smoked cedar",Sample Buyer 37,1,22.00,5663,Sample Buyer 37,37 Example Street,Denver,CO,00000,United States,Size:8 oz
+12/10/26,"Travel tin candle, campfire coffee",Sample Buyer 26,1,14.00,5264,Sample Buyer 26,26 Example Street,Baltimore,MD,00000,United States,Size:4 oz
+12/10/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 77,1,12.00,5703,Sample Buyer 77,77 Example Street,New Orleans,LA,00000,United States,Scent:Honeysuckle
+12/11/26,Gift box of three mini candles,Sample Buyer 70,1,36.00,6666,Sample Buyer 70,70 Example Street,Madison,WI,00000,United States,"Scents:Pine, cedar, honeysuckle"
+12/11/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 0,1,12.00,6790,Sample Buyer 0,0 Example Street,Boone,NC,00000,United States,Scent:Honeysuckle
+12/17/26,"Hand-poured soy candle, Blue Ridge pine",Sample Buyer 71,1,22.00,6473,Sample Buyer 71,71 Example Street,Melbourne,VIC,00000,Australia,Size:8 oz
+12/19/26,Gift box of three mini candles,Sample Buyer 1,1,36.00,5433,Sample Buyer 1,1 Example Street,Burlington,VT,00000,United States,"Scents:Pine, cedar, honeysuckle"
+12/19/26,"Wax melts, set of six, wild honeysuckle",Sample Buyer 44,1,12.00,5573,Sample Buyer 44,44 Example Street,Charlotte,NC,00000,United States,Scent:Honeysuckle

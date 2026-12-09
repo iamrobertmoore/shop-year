@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The year opens on home: the chart sits close on the seller's town, marks it with two spreading rings and "where every parcel starts", then pulls back as the first parcels leave. The month is lettered large in the corner as the year plays, and at the close a ripple runs out from home to every place a parcel reached.
+- A made-up candle maker in Asheville, North Carolina, with its own sample file, so a year that starts outside Britain is one click away. Every chart is now centred on its seller's longitude, so courses across the Pacific are drawn whole instead of split at the date line.
+- "The nearest parcel" leaves out parcels with no town (they have no distance), a parcel with no town is called that instead of a blank, and a parcel posted in the home town is "under a mile away".
+- The chart keeps courses clear of the title box by measuring where the box really sits.
+
 - The year plays smoothly and in about nine seconds: the coast is projected once and redrawn through a canvas transform, the still parts of the chart are kept between frames, and the land test for lettering is a lookup. Each parcel now flies out along its course and lands with a spreading ring. The share card is drawn only when you scroll near it.
 - A question goes up on the chart's title box the moment it is asked, and the answer fades in over the year. A shared question link shows the whole year at once instead of playing it first. "Ask it a question" sits beside "Play the year again".
 - Answers are fetched with GET and kept at Netlify's edge, purged with the year, so an example or a shared question comes back quickly.

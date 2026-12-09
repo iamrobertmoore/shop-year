@@ -97,8 +97,8 @@ const likeSafe = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 const LABELS: Record<Group, string> = {
   none: `'all'`,
-  parcel: `CASE WHEN p.town <> '' THEN p.town ELSE p.region END || ', ' || p.country`,
-  town: `CASE WHEN p.town <> '' THEN p.town ELSE p.region END || ', ' || p.country`,
+  parcel: `coalesce(nullif(p.town, ''), nullif(p.region, ''), 'a town not given') || ', ' || p.country`,
+  town: `coalesce(nullif(p.town, ''), nullif(p.region, ''), 'a town not given') || ', ' || p.country`,
   region: `CASE WHEN p.region <> '' THEN p.region ELSE p.country END`,
   country: `p.country`,
   month: `to_char(p.sale_date, 'FMMonth')`,
@@ -149,6 +149,8 @@ export function buildAskQuery(yearId: number, spec: AskSpec): { sql: string; par
   if (spec.abroad === false) where.push(`p.country = y.home_country`)
   if (spec.minMiles !== null) where.push(`p.miles >= ${bind(spec.minMiles)}`)
   if (spec.maxMiles !== null) where.push(`p.miles <= ${bind(spec.maxMiles)}`)
+  // A parcel with no town has no distance: it can't be the nearest or the furthest.
+  if (spec.sort === 'miles' && spec.minMiles === null && spec.maxMiles === null) where.push('p.miles IS NOT NULL')
 
   // Asked about one kind of item, a comparison by kind compares that kind's own listings.
   const labelSql = spec.group === 'kind' && spec.kind ? 'p.item' : LABELS[spec.group]
@@ -241,7 +243,7 @@ export function answerFrom(spec: AskSpec, rows: AskRow[]): string {
       spec.sort === 'miles' ? (most ? 'nearest' : 'furthest')
       : spec.sort === 'date' ? (most ? 'first' : 'latest')
       : most ? `smallest` : 'biggest'
-    const extra = spec.sort === 'miles' ? `: ${n(top.miles)} miles` : spec.sort === 'items' ? `, with ${plural(top.items, 'item')}` : ''
+    const extra = spec.sort === 'miles' ? (top.miles < 1 ? ', under a mile away' : `: ${plural(top.miles, 'mile')}`) : spec.sort === 'items' ? `, with ${plural(top.items, 'item')}` : ''
     return `${of}${cap(`the ${which} parcel`)} went to ${top.label}, on ${longDate(top.first)}${extra}.`
   }
   if (spec.sort === 'date') {

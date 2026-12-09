@@ -150,12 +150,19 @@ function startChart(v: View) {
     duration: Math.min(11, Math.max(7, parcels.length / 8)),
     safeArea: () => {
       if (window.matchMedia('(max-width: 760px)').matches) return null
+      // Height counts from the cartouche's top to the chart's bottom edge: the box floats a little above it.
       const r = cartouche.getBoundingClientRect()
-      return { left: r.left, bottom: 0, width: r.width, height: r.height }
+      const c = $('chart').getBoundingClientRect()
+      return { left: r.left - c.left, bottom: 0, width: r.width, height: c.bottom - r.top }
     },
-    onTick: ({ shown, current, date, miles, done }) => {
+    onTick: ({ shown, current, date, miles, done, intro }) => {
       cartouche.classList.add('live')
       const s = view!.stats
+      if (intro) {
+        milesEl.textContent = '0'
+        plotting.textContent = `${[v.home.town, v.home.region].filter(Boolean).join(', ')}. Every parcel starts here.`
+        return
+      }
       if (done) {
         milesEl.textContent = nf.format(s.miles)
         plotting.textContent = factsLine(view!)
@@ -183,6 +190,7 @@ function renderCartouche(v: View) {
   $('title').setAttribute('aria-label', `${nf.format(v.stats.miles)} miles ${what}`)
   const shop = $('shop')
   if (!isHome) {
+    shop.hidden = !v.shop.name
     if (v.shop.name) {
       shop.innerHTML = v.shop.url
         ? `From <a href="${esc(v.shop.url)}" rel="nofollow ugc noopener">${esc(v.shop.name)}</a>.`
@@ -428,6 +436,7 @@ async function startHome() {
 }
 
 async function startShared(slug: string) {
+  $('shop').hidden = true
   $('workshop').hidden = true
   $('home-link').hidden = false
   $('also').innerHTML = `<a href="/">See the year this was built for</a>: a curtain-pole maker in Whitstable.`
@@ -443,6 +452,7 @@ async function startShared(slug: string) {
     y = await getYear(slug)
   } catch (e) {
     $('what').textContent = e instanceof ApiError && e.status === 404 ? 'There is no year at this address.' : 'This year could not be fetched just now.'
+    for (const id of ['shop', 'replay', 'ask-jump']) $(id).hidden = true
     plotting.textContent = e instanceof ApiError && e.status !== 404 ? 'Try again in a minute.' : ''
     renderStory({} as View, 'failed', ' ')
     return
@@ -612,7 +622,7 @@ async function showTotals() {
     const t = (await res.json()) as { shops: number; parcels: number; miles: number; countries: number; sql: string }
     if (!t.shops) return
     $('totals-line').textContent =
-      `Every real shop on the site, added up in one query: ${t.shops === 1 ? 'one shop so far' : `${nf.format(t.shops)} shops`}, ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries. Years made from the made-up sample file are left out.`
+      `Every real shop on the site, added up in one query: ${t.shops === 1 ? 'one shop so far' : `${nf.format(t.shops)} shops`}, ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries. Years made from the made-up sample files are left out.`
     $('totals-sql').textContent = t.sql
     $('totals').hidden = false
   } catch {
@@ -639,15 +649,16 @@ drop.addEventListener('drop', (e) => {
   const file = e.dataTransfer?.files[0]
   if (file) readFile(file)
 })
-$('sample').addEventListener('click', async () => {
-  const text = await fetch('/sample/made-up-pottery-export.csv').then((r) => r.text())
-  readFile(new File([text], 'made-up-pottery-export.csv', { type: 'text/csv' }), {
-    town: 'Hebden Bridge',
-    region: 'West Yorkshire',
-    country: 'United Kingdom',
-    shop: 'Moorside Pottery, a made-up shop',
+const SAMPLES = {
+  sample: { file: 'made-up-pottery-export.csv', town: 'Hebden Bridge', region: 'West Yorkshire', country: 'United Kingdom', shop: 'Moorside Pottery, a made-up shop' },
+  'sample-us': { file: 'made-up-candles-export.csv', town: 'Asheville', region: 'North Carolina', country: 'United States', shop: 'Laurel Hollow Candles, a made-up shop' },
+}
+for (const [id, { file, ...prefill }] of Object.entries(SAMPLES)) {
+  $(id).addEventListener('click', async () => {
+    const text = await fetch(`/sample/${file}`).then((r) => r.text())
+    readFile(new File([text], file, { type: 'text/csv' }), prefill)
   })
-})
+}
 
 async function readFile(file: File, prefill?: { town: string; region: string; country: string; shop: string }) {
   if (file.size > 5_000_000) {

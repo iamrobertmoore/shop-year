@@ -50,6 +50,13 @@ describe('buildAskQuery', () => {
   it('compares listings when asked about one kind of item', () => {
     expect(buildAskQuery(1, spec({ group: 'kind', kind: 'mug' })).sql).toContain('SELECT p.item AS label')
   })
+  it('leaves parcels with no distance out of a nearest or furthest question', () => {
+    expect(buildAskQuery(1, spec({ group: 'parcel', sort: 'miles', direction: 'asc' })).sql).toContain('p.miles IS NOT NULL')
+    expect(buildAskQuery(1, spec({ group: 'month' })).sql).not.toContain('p.miles IS NOT NULL')
+  })
+  it('never letters a parcel as going to a blank town', () => {
+    expect(buildAskQuery(1, spec({ group: 'parcel', sort: 'miles' })).sql).toContain("'a town not given'")
+  })
   it('refuses a year id that is not a whole number', () => {
     expect(() => buildAskQuery(Number.NaN, spec({}))).toThrow()
   })
@@ -68,6 +75,11 @@ describe('answerFrom', () => {
   it('names the furthest parcel with its date', () => {
     expect(answerFrom(spec({ group: 'parcel', sort: 'miles' }), [row('Costa Mesa, United States', 1, 6, 5497, '2026-05-02')])).toBe(
       'The furthest parcel went to Costa Mesa, United States, on 2 May: 5,497 miles.',
+    )
+  })
+  it('says under a mile rather than 0 miles', () => {
+    expect(answerFrom(spec({ group: 'parcel', sort: 'miles', direction: 'asc' }), [row('Whitstable, United Kingdom', 1, 1, 0, '2026-03-02')])).toBe(
+      'The nearest parcel went to Whitstable, United Kingdom, on 2 March, under a mile away.',
     )
   })
   it('does not say abroad when a place is named', () => {

@@ -4,7 +4,7 @@
 
 **Drop in your orders. See how far your work travelled this year.**
 
-[Live site](https://shop-year.netlify.app) · [A made-up pottery's year](https://shop-year.netlify.app/y/made-up-pottery) · [The sample file](public/sample/made-up-pottery-export.csv)
+[Live site](https://shop-year.netlify.app) · [A made-up pottery's year](https://shop-year.netlify.app/y/made-up-pottery) · [A made-up US candle maker's year](https://shop-year.netlify.app/y/made-up-candles) · [The sample file](public/sample/made-up-pottery-export.csv)
 
 I make wooden curtain poles and holdbacks in Whitstable and sell them online as [creationsfromrob](https://www.etsy.com/uk/shop/creationsfromrob). Every one goes out as a parcel from my house, and all the marketplace gives me at the end of the year is a spreadsheet of where they went.
 
@@ -17,8 +17,8 @@ Any small seller can do the same with their own orders export. The file is read 
 | Open [the live site](https://shop-year.netlify.app) | My year plays out parcel by parcel, then the story and the numbered notes land on the chart |
 | Open "How these were worked out" under the notes | Every figure on the page, with the SQL that worked it out and the rows it returned |
 | [Ask the year "How many parcels went abroad?"](https://shop-year.netlify.app/?ask=How%20many%20parcels%20went%20abroad%3F) or type your own question under the card | A model picks the query, the database answers it, the parcels it's about light up on the chart with the answer on the cartouche, and "See the query" shows the SQL and the rows |
-| Press "See a made-up pottery's year" under the headline | A second shop's year, made from the sample file through the same upload, with its own story and picture |
-| Press "Use a made-up pottery shop's file" at the bottom | 80 order lines become a new share link with its own chart, a story written from the item titles and a card with a drawn picture |
+| Press "a potter in Yorkshire" or "a candle maker in North Carolina" under the headline | Two more shops' years, made from sample files through the same upload, each with its own story and picture. The US one is drawn centred on its own side of the world |
+| Press "pottery shop's file" at the bottom | 80 order lines become a new share link with its own chart, a story written from the item titles and a card with a drawn picture |
 
 ## How it uses Netlify
 

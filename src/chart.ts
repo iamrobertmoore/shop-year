@@ -47,6 +47,7 @@ function buildMask() {
 }
 export function isLand(lng: number, lat: number) {
   landMask ??= buildMask()
+  lng = ((((lng + 180) % 360) + 360) % 360) - 180
   const x = Math.min(360 * MASK_PER_DEGREE - 1, Math.max(0, Math.floor((lng + 180) * MASK_PER_DEGREE)))
   const y = Math.min(180 * MASK_PER_DEGREE - 1, Math.max(0, Math.floor((90 - lat) * MASK_PER_DEGREE)))
   return landMask[y * 360 * MASK_PER_DEGREE + x] === 1
@@ -75,7 +76,7 @@ interface Box { x: number; y: number; w: number; h: number }
 
 export interface ChartOptions {
   canvas: HTMLCanvasElement
-  home: { lat: number; lng: number; town: string; country: string }
+  home: { lat: number; lng: number; town: string; country: string; region?: string }
   parcels: Parcel[]
   /** The area the home-waters inset shows. Worked out from the parcels when left out. */
   homeWaters?: Bounds
@@ -83,7 +84,7 @@ export interface ChartOptions {
   size?: { w: number; h: number }
   /** Seconds the whole year takes to play. */
   duration: number
-  onTick: (state: { shown: Parcel[]; current: Parcel | null; date: string; miles: number; done: boolean }) => void
+  onTick: (state: { shown: Parcel[]; current: Parcel | null; date: string; miles: number; done: boolean; intro?: boolean }) => void
   /** Space the cartouche covers, so the camera keeps courses clear of it. */
   safeArea: () => { left: number; bottom: number; width: number; height: number } | null
 }
@@ -125,20 +126,33 @@ export class HarbourChart {
     this.ringDays = Math.max(2, daysPerSecond * 0.6)
     this.yearEndDay = dayOfYear(o.parcels.at(-1)?.date ?? '2026-12-31') + Math.max(4, this.flightDays + this.ringDays)
     this.homeWaters = o.homeWaters ?? this.findHomeWaters()
+    this.maxMiles = Math.max(1, ...this.placed.map((p) => p.miles ?? 0))
     this.camera = this.cameraFrom = this.cameraTo = this.fitBounds([])
     if (!o.size) new ResizeObserver(() => this.resize()).observe(o.canvas)
     this.resize()
+  }
+
+  /**
+   * Longitude counted from the far side of the world from home, so a chart centred on home never splits a course:
+   * from North Carolina, Tokyo is 220 degrees west rather than 140 east.
+   */
+  private wrap(lng: number) {
+    const c = this.o.home.lng
+    let x = lng
+    while (x < c - 180) x += 360
+    while (x >= c + 180) x -= 360
+    return x
   }
 
   /** Home waters: the parcels that stayed in the maker's own country, near enough to share an inset. */
   private homeWaters: Bounds
   private findHomeWaters(): Bounds {
     const { lat, lng, country } = this.o.home
-    const near = this.placed.filter((p) => p.country === country && Math.abs(p.lat! - lat) < 10 && Math.abs(p.lng! - lng) < 14)
+    const near = this.placed.filter((p) => p.country === country && Math.abs(p.lat! - lat) < 10 && Math.abs(this.wrap(p.lng!) - lng) < 14)
     let [w, s, e, n] = [lng, lat, lng, lat]
     for (const p of near) {
-      w = Math.min(w, p.lng!)
-      e = Math.max(e, p.lng!)
+      w = Math.min(w, this.wrap(p.lng!))
+      e = Math.max(e, this.wrap(p.lng!))
       s = Math.min(s, p.lat!)
       n = Math.max(n, p.lat!)
     }
@@ -150,7 +164,8 @@ export class HarbourChart {
   }
   private inHomeWaters(p: Parcel) {
     const [[w, s], [e, n]] = this.homeWaters
-    return p.lng! > w && p.lng! < e && p.lat! > s && p.lat! < n
+    const x = this.wrap(p.lng!)
+    return x > w && x < e && p.lat! > s && p.lat! < n
   }
   /** The inset earns its place only when the main chart is far wider than home waters. */
   private wantsInset(spanLng: number) {
@@ -163,8 +178,8 @@ export class HarbourChart {
     let [[w, s], [e, n]] = this.homeWaters
     w -= 0.1; s -= 0.1; e += 0.1; n += 0.1
     for (const p of shown) {
-      w = Math.min(w, p.lng! - 2.5)
-      e = Math.max(e, p.lng! + 2.5)
+      w = Math.min(w, this.wrap(p.lng!) - 2.5)
+      e = Math.max(e, this.wrap(p.lng!) + 2.5)
       s = Math.min(s, p.lat! - 1.5)
       n = Math.max(n, p.lat! + 1.5)
     }
@@ -182,7 +197,7 @@ export class HarbourChart {
     let bottom = overlays ? Math.min(safe.height + pad * 0.5, this.h * 0.42) : this.w < 600 && wide ? this.insetRect().h * 0.55 : 0
     // Long ocean courses arc north of their ends on a Mercator chart: leave headroom for them.
     const headroom = bounds[1][0] - bounds[0][0] > 40 ? this.h * (this.w < 600 ? 0.08 : 0.15) : 0
-    const fit = () => geoMercator().fitExtent(
+    const fit = () => geoMercator().rotate([-this.o.home.lng, 0]).fitExtent(
       [[pad, pad + 18 + headroom], [this.w - pad, this.h - pad - bottom]],
       { type: 'MultiPoint', coordinates: [bounds[0], bounds[1], [bounds[0][0], bounds[1][1]], [bounds[1][0], bounds[0][1]]] },
     )
@@ -245,17 +260,128 @@ export class HarbourChart {
   private paths: [number, number][] = []
   private collectEnds = true
 
+  /** The opening: the chart sits close on the home town and marks it as the port every parcel leaves from. */
+  private static INTRO_MS = 1700
+  /** The close: a ripple runs out from home to every place a parcel reached, nearest first. */
+  private static FINALE_MS = 1700
+  private introT: number | null = null
+  private finaleStart = 0
+  private maxMiles = 1
+
+  /** A frame of the home county and its coast, centred on home: closer, and the coastline data turns coarse. */
+  private homeBounds(): Bounds {
+    const { lat, lng } = this.o.home
+    return [[lng - 3.2, lat - 1.9], [lng + 3.2, lat + 1.9]]
+  }
+
   play() {
     cancelAnimationFrame(this.raf)
-    this.camera = this.cameraFrom = this.cameraTo = this.fitBounds([])
+    const intro = !this.o.size
+    this.camera = this.cameraFrom = this.cameraTo = intro ? this.homeBounds() : this.fitBounds([])
     this.cameraT = 1
+    this.finaleStart = 0
     this.start = performance.now()
+    const introMs = intro ? HarbourChart.INTRO_MS : 0
     const frame = (now: number) => {
-      const p = Math.min(1, (now - this.start) / (this.o.duration * 1000))
+      const t = now - this.start
+      if (t < introMs) {
+        this.introT = t / introMs
+        this.draw(0)
+        this.introT = null
+        this.raf = requestAnimationFrame(frame)
+        return
+      }
+      const p = Math.min(1, (t - introMs) / (this.o.duration * 1000))
+      if (p >= 1 && !this.finaleStart) this.finaleStart = now
       this.draw(p)
-      this.raf = p < 1 || this.cameraT < 1 ? requestAnimationFrame(frame) : 0
+      const finale = this.finaleStart > 0 && now - this.finaleStart < HarbourChart.FINALE_MS
+      this.raf = p < 1 || this.cameraT < 1 || finale ? requestAnimationFrame(frame) : 0
     }
     this.raf = requestAnimationFrame(frame)
+  }
+
+  /** The home port during the opening: a mark set down, two rings spreading from it, its name lettered large. */
+  private drawHomePort(hx: number, hy: number, k: number) {
+    const ctx = this.ctx
+    for (const phase of [0.08, 0.38]) {
+      const rt = (k - phase) / 0.5
+      if (rt <= 0 || rt >= 1) continue
+      const e = easeOut(rt)
+      ctx.beginPath()
+      ctx.arc(hx, hy, 6 + e * (this.w < 600 ? 34 : 52), 0, Math.PI * 2)
+      ctx.strokeStyle = MAGENTA
+      ctx.globalAlpha = (1 - e) * 0.85
+      ctx.lineWidth = 2
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    const drop = easeOut(Math.min(1, k * 4))
+    ctx.beginPath()
+    ctx.arc(hx, hy, 3.5 + (1 - drop) * 9, 0, Math.PI * 2)
+    ctx.fillStyle = INK
+    ctx.globalAlpha = drop
+    ctx.fill()
+    const a = easeOut(Math.min(1, Math.max(0, (k - 0.12) * 3)))
+    ctx.globalAlpha = a
+    const big = this.w < 600 ? 17 : 22
+    ctx.font = `700 ${big}px Spectral, Georgia, serif`
+    ctx.letterSpacing = '0.16em'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = SEA
+    ctx.lineWidth = 6
+    const y = hy - 18 - (1 - a) * 6
+    ctx.strokeText(this.o.home.town.toUpperCase(), hx, y)
+    ctx.fillStyle = INK
+    ctx.fillText(this.o.home.town.toUpperCase(), hx, y)
+    ctx.font = `italic 400 ${Math.round(big * 0.68)}px Spectral, Georgia, serif`
+    ctx.letterSpacing = '0.04em'
+    const sub = 'where every parcel starts'
+    ctx.strokeText(sub, hx, hy + 30)
+    ctx.fillStyle = '#4f6b7a'
+    ctx.fillText(sub, hx, hy + 30)
+    ctx.globalAlpha = 1
+    ctx.letterSpacing = '0px'
+    ctx.textAlign = 'left'
+  }
+
+  /** The month the year has reached, lettered large in the chart's top corner while it plays. */
+  private month = ''
+  private monthAt = 0
+  private drawMonth(day: number) {
+    const year = Number((this.o.parcels[0]?.date ?? '2026').slice(0, 4))
+    const name = new Date(Date.UTC(year, 0, 1) + Math.max(0, day) * 86_400_000).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })
+    const now = performance.now()
+    if (name !== this.month) {
+      this.month = name
+      this.monthAt = now
+    }
+    const a = easeOut(Math.min(1, (now - this.monthAt) / 260))
+    const ctx = this.ctx
+    const phone = this.w < 600
+    const size = phone ? 22 : 38
+    ctx.font = `italic 400 ${size}px Spectral, Georgia, serif`
+    ctx.letterSpacing = '0.02em'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    const x = phone ? 24 : 44
+    const y = (phone ? 46 : 78) + (1 - a) * 8
+    ctx.globalAlpha = a
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = SEA
+    ctx.lineWidth = 7
+    ctx.strokeText(name, x, y)
+    ctx.fillStyle = INK
+    ctx.fillText(name, x, y)
+    ctx.font = `italic 400 ${phone ? 11 : 14}px Spectral, Georgia, serif`
+    ctx.letterSpacing = '0.12em'
+    ctx.globalAlpha = a * 0.8
+    ctx.strokeText(String(year), x + 2, y + (phone ? 15 : 22))
+    ctx.fillStyle = '#4f6b7a'
+    ctx.fillText(String(year), x + 2, y + (phone ? 15 : 22))
+    ctx.globalAlpha = 1
+    ctx.letterSpacing = '0px'
   }
 
   /** Numbered notes pinned to towns, shown once the year has played. */
@@ -317,6 +443,7 @@ export class HarbourChart {
   showFinished() {
     cancelAnimationFrame(this.raf)
     this.raf = 0
+    this.finaleStart = 0
     this.camera = this.cameraFrom = this.cameraTo = this.fitBounds(this.placed)
     this.cameraT = 1
     this.draw(1)
@@ -331,7 +458,7 @@ export class HarbourChart {
 
     // Camera: ease towards a frame that holds everything delivered so far.
     const target = this.fitBounds(shownPlaced)
-    if (target.flat().some((v, i) => v !== this.cameraTo.flat()[i])) {
+    if (this.introT === null && target.flat().some((v, i) => v !== this.cameraTo.flat()[i])) {
       this.cameraFrom = this.camera
       this.cameraTo = target
       this.cameraT = 0
@@ -404,11 +531,18 @@ export class HarbourChart {
       }
     }
 
+    if (this.introT !== null) {
+      this.drawHomePort(hx, hy, this.introT)
+      this.neatline(proj)
+      this.o.onTick({ shown: [], current: null, date: '', miles: 0, done: false, intro: true })
+      return
+    }
     ctx.beginPath()
     ctx.arc(hx, hy, 3.5, 0, Math.PI * 2)
     ctx.fillStyle = INK
     ctx.fill()
     this.label(this.o.home.town.toUpperCase(), hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
+    if (!finished && !this.o.size) this.drawMonth(day)
     if (current && !finished && day - dayOfYear(current.date) > this.flightDays) this.placeName(proj, current)
     if (finished && this.focus) this.nameFocus(proj, (p) => !inset || !this.inHomeWaters(p))
     else if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
@@ -464,22 +598,35 @@ export class HarbourChart {
     const paths = landPaths()
     const zoom = proj.scale() / REF_SCALE
     const [tx, ty] = proj.translate()
-    ctx.save()
-    ctx.transform(zoom, 0, 0, zoom, tx, ty)
-    ctx.lineJoin = 'round'
+    // A chart centred on home is the reference turned about the pole: in Mercator, a shift sideways. Where the
+    // chart runs past the edge of the world, the land is drawn again a world's width along.
+    const world = proj.scale() * 2 * Math.PI
+    const centre = tx + (proj.rotate()[0] * Math.PI / 180) * proj.scale()
+    const copies = [-1, 0, 1].filter((c) => centre + c * world - world / 2 < this.w && centre + c * world + world / 2 > 0)
     const band = k < 0.6 ? paths.bigLand : paths.land
-    ctx.strokeStyle = SHALLOW_FAR
-    ctx.lineWidth = (22 * k) / zoom
-    ctx.stroke(band)
-    ctx.strokeStyle = SHALLOW
-    ctx.lineWidth = (10 * k) / zoom
-    ctx.stroke(band)
-    ctx.fillStyle = LAND
-    ctx.fill(paths.land)
-    ctx.strokeStyle = INK
-    ctx.lineWidth = 0.7 / zoom
-    ctx.stroke(paths.land)
-    ctx.restore()
+    for (const pass of ['far', 'near', 'land'] as const) {
+      for (const c of copies) {
+        ctx.save()
+        ctx.transform(zoom, 0, 0, zoom, centre + c * world, ty)
+        ctx.lineJoin = 'round'
+        if (pass === 'far') {
+          ctx.strokeStyle = SHALLOW_FAR
+          ctx.lineWidth = (22 * k) / zoom
+          ctx.stroke(band)
+        } else if (pass === 'near') {
+          ctx.strokeStyle = SHALLOW
+          ctx.lineWidth = (10 * k) / zoom
+          ctx.stroke(band)
+        } else {
+          ctx.fillStyle = LAND
+          ctx.fill(paths.land)
+          ctx.strokeStyle = INK
+          ctx.lineWidth = 0.7 / zoom
+          ctx.stroke(paths.land)
+        }
+        ctx.restore()
+      }
+    }
   }
 
   /** Courses: quiet while the year plays, the live one at full weight; all committed once the year is done. */
@@ -517,8 +664,13 @@ export class HarbourChart {
       } else {
         if (this.collectEnds) this.ends.push([x, y])
         // Landing: a ring spreads from the port of call and fades, as a sounding on still water.
-        const ringT = finished ? 1 : (age - this.flightDays) / this.ringDays
-        if (ringT < 1) {
+        // At the close every port of call rings once more, the ripple running outward from home.
+        const ringT = finished
+          ? this.finaleStart
+            ? (performance.now() - this.finaleStart - Math.sqrt((p.miles ?? 0) / this.maxMiles) * 900) / 700
+            : 1
+          : (age - this.flightDays) / this.ringDays
+        if (ringT > 0 && ringT < 1) {
           const k = easeOut(ringT)
           ctx.beginPath()
           ctx.arc(x, y, 4 + k * 16, 0, Math.PI * 2)
@@ -782,8 +934,9 @@ export class HarbourChart {
     // Mercator longitude is linear in x; work it out directly so a chart wider than the world does not wrap.
     const perPx = 180 / (Math.PI * proj.scale())
     const tx = proj.translate()[0]
-    const lngAt = (x: number) => (x - tx) * perPx
-    const xAt = (lng: number) => tx + lng / perPx
+    const lng0 = -proj.rotate()[0]
+    const lngAt = (x: number) => (x - tx) * perPx + lng0
+    const xAt = (lng: number) => tx + (lng - lng0) / perPx
     const latAt = (y: number) => Math.max(-80, Math.min(80, proj.invert!([this.w / 2, y])![1]))
     const spanLng = lngAt(x1) - lngAt(x0)
     const step = [0.5, 1, 2, 5, 10, 20].find((s) => spanLng / s <= 14) ?? 30
@@ -831,8 +984,9 @@ export class HarbourChart {
     }
     for (let lng = firstLng; lng <= lngAt(x1); lng += step) {
       const x = xAt(lng)
-      if (x < x0 + 40 || x > x1 - 40 || Math.abs(lng) > 180) continue
-      letter(`${Math.abs(lng)}°${lng < 0 && lng > -180 ? 'W' : lng > 0 && lng < 180 ? 'E' : ''}`, x, y0 + band + 4)
+      if (x < x0 + 40 || x > x1 - 40) continue
+      const l = ((((lng + 180) % 360) + 360) % 360) - 180
+      letter(`${Math.abs(l)}°${l < 0 && l > -180 ? 'W' : l > 0 && l < 180 ? 'E' : ''}`, x, y0 + band + 4)
     }
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
