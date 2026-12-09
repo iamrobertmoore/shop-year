@@ -19,6 +19,7 @@
     <link rel="preload" href="/fonts/spectral-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/spectral-700-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
+    <script>document.documentElement.classList.add('js')</script>
   </head>
   <body>
     <main>
@@ -34,15 +35,18 @@
           </p>
           <p class="log" aria-live="off"><span id="plotting">Plotting the year</span></p>
           <div class="asked" id="asked" hidden>
-            <p class="asked-a" id="asked-a"></p>
+            <p class="asked-q" id="asked-q"></p>
+            <p class="asked-a" id="asked-a" aria-live="polite"></p>
             <p class="asked-links">
               <button class="replay" id="asked-query" type="button">See the query</button>
+              <button class="replay" id="asked-again" type="button">Ask another</button>
               <button class="replay" id="asked-clear" type="button">Show the whole year</button>
             </p>
           </div>
           <div class="actions">
             <a class="action" id="primary" href="#your-shop">Try your own orders</a>
             <button class="replay" id="replay" type="button">Play the year again</button>
+            <a class="replay" id="ask-jump" href="#ask">Ask it a question</a>
           </div>
           <p class="also" id="also"><a href="/y/made-up-pottery">See a made-up pottery's year</a>, made from a sample file.</p>
         </div>

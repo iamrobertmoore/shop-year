@@ -20,6 +20,8 @@ const slugFromPath = location.pathname.match(/^\/y\/([a-z0-9-]{3,80})\/?$/)?.[1]
 const isHome = !slugFromPath
 const params = new URLSearchParams(location.search)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('still')
+/** A question carried by the link (?ask=...), answered on arrival. */
+const askedByLink = params.get('ask')?.slice(0, 160).trim() ?? ''
 
 interface View {
   slug: string
@@ -145,13 +147,14 @@ function startChart(v: View) {
     home: v.home,
     homeWaters: v.slug === ROBERT ? BRITAIN : undefined,
     parcels,
-    duration: Math.min(16, Math.max(8, parcels.length / 5)),
+    duration: Math.min(11, Math.max(7, parcels.length / 8)),
     safeArea: () => {
       if (window.matchMedia('(max-width: 760px)').matches) return null
       const r = cartouche.getBoundingClientRect()
       return { left: r.left, bottom: 0, width: r.width, height: r.height }
     },
     onTick: ({ shown, current, date, miles, done }) => {
+      cartouche.classList.add('live')
       const s = view!.stats
       if (done) {
         milesEl.textContent = nf.format(s.miles)
@@ -162,7 +165,8 @@ function startChart(v: View) {
       if (date) plotting.textContent = `${longDate(date)}${current ? `, to ${current.town}` : ''}. Parcel ${shown.length} of ${s.parcels}.`
     },
   })
-  if (reduced) chart.showFinished()
+  // A shared question skips the year playing: the chart is drawn whole, ready for the answer to light.
+  if (reduced || askedByLink) chart.showFinished()
   else chart.play()
   if (import.meta.env.DEV) Object.assign(window, { __chart: chart })
 }
@@ -294,9 +298,20 @@ const clip = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).rep
 let cardUrl = ''
 let cardRun = 0
 let cardShown = 0
+/** The card is drawn when a visitor scrolls near it, so the drawing never competes with the year playing. */
+const cardNear = new Promise<void>((resolve) => {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      io.disconnect()
+      resolve()
+    }
+  }, { rootMargin: '900px 0px' })
+  io.observe($('card-figure'))
+})
 async function renderCard(v: View, status = '') {
   // Draws can overlap (the plain card first, then the one with the picture). Each may land, but never over a newer one.
   const run = ++cardRun
+  await cardNear
   const figure = $('card-figure')
   const picture = v.card ? await loadImage(v.card) : null
   const canvas = await drawCard({
@@ -456,8 +471,10 @@ async function startShared(slug: string) {
       renderStory(v, 'failed', e instanceof ApiError ? e.message : '')
     }
   }
-  await renderCard(v, isNew && !v.card ? 'Drawing the picture for your card.' : '')
-  if (isNew && !v.card) $('card-draw').click()
+  if (isNew && !v.card) {
+    void renderCard(v)
+    $('card-draw').click()
+  } else await renderCard(v)
 }
 
 // ---------------------------------------------------------------- ask the year
@@ -474,11 +491,13 @@ async function ask(question: string) {
   const go = $<HTMLButtonElement>('ask-go')
   go.disabled = true
   out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="waiting">Reading the question, then asking the database.</p>`
+  // The question goes up on the chart at once, so the visitor sees where the answer will land.
+  showAsking(q)
   try {
     const r = await askYear(view.slug, q)
     if (run !== askRun) return
     if (!r.answerable || !r.sql) {
-      showOnChart(null)
+      showOnChart({ question: q, answer: r.answer, lit: [] })
       out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply">${esc(r.answer)}</p>`
       return
     }
@@ -506,11 +525,13 @@ async function ask(question: string) {
         </div>
       </details>`
     const lit = r.lit ?? []
-    $<HTMLButtonElement>('ask-show')?.addEventListener('click', () => showOnChart({ answer: r.answer, lit }))
-    showOnChart(lit.length ? { answer: r.answer, lit } : null)
+    $<HTMLButtonElement>('ask-show')?.addEventListener('click', () => showOnChart({ question: q, answer: r.answer, lit }, true))
+    showOnChart({ question: q, answer: r.answer, lit })
   } catch (e) {
     if (run !== askRun) return
-    out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply error">${esc(e instanceof ApiError ? e.message : 'The question could not be asked just now.')}</p>`
+    const why = e instanceof ApiError ? e.message : 'The question could not be asked just now.'
+    out.innerHTML = `<p class="ask-said">${esc(q)}</p><p class="ask-reply error">${esc(why)}</p>`
+    showOnChart({ question: q, answer: why, lit: [] })
   } finally {
     if (run === askRun) go.disabled = false
   }
@@ -518,23 +539,50 @@ async function ask(question: string) {
 
 /** A link can carry a question (?ask=...), so an answer can be shared. */
 function askFromLink() {
-  const q = params.get('ask')?.slice(0, 160).trim()
+  const q = askedByLink
   if (!q) return
   askInput.value = q
   void ask(q)
 }
 
+/** Bring the chart into view, unless it is most of the way there already. */
+function toChart() {
+  const r = $('chart').getBoundingClientRect()
+  if (r.top < -r.height * 0.25 || r.top > window.innerHeight * 0.25) $('chart').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+}
+
+/** The question on the chart's title box while the database works on it. */
+function showAsking(question: string) {
+  cartouche.classList.add('answering', 'pending')
+  $('asked').hidden = false
+  $('asked-q').textContent = `“${question}”`
+  $('asked-a').textContent = 'Reading the question, then asking the database.'
+  toChart()
+}
+
 /** Light the answer's parcels on the chart and put the answer on its cartouche; null shows the whole year again. */
-function showOnChart(a: { answer: string; lit: number[] } | null) {
-  const asked = $('asked')
+function showOnChart(a: { question: string; answer: string; lit: number[] } | null, scroll = false) {
+  cartouche.classList.remove('pending')
   cartouche.classList.toggle('answering', !!a)
-  asked.hidden = !a
+  $('asked').hidden = !a
+  $('asked-q').textContent = a ? `“${a.question}”` : ''
   $('asked-a').textContent = a?.answer ?? ''
-  chart?.setFocus(a?.lit ?? null)
-  if (a) $('chart').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  $('asked-query').hidden = !a?.lit.length
+  chart?.setFocus(a?.lit.length ? a.lit : null)
+  if (a && scroll) toChart()
 }
 
 $('asked-clear').addEventListener('click', () => showOnChart(null))
+$('asked-again').addEventListener('click', () => {
+  $('ask').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  askInput.focus({ preventScroll: true })
+  askInput.select()
+})
+$('ask-jump').addEventListener('click', (e) => {
+  e.preventDefault()
+  $('ask').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  askInput.focus({ preventScroll: true })
+})
 $('asked-query').addEventListener('click', () => {
   const w = document.getElementById('ask-workings') as HTMLDetailsElement | null
   if (w) w.open = true

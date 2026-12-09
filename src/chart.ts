@@ -1,4 +1,4 @@
-import { geoArea, geoContains, geoGraticule10, geoInterpolate, geoMercator, geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo'
+import { geoArea, geoEquirectangular, geoGraticule10, geoInterpolate, geoMercator, geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { Topology } from 'topojson-specification'
 import landTopo from 'world-atlas/land-50m.json'
@@ -24,6 +24,52 @@ const bigLand: GeoJSON.MultiPolygon = (() => {
   }
   return { type: 'MultiPolygon', coordinates: polys }
 })()
+/**
+ * A land mask for lettering and the rose: the big land masses filled once onto a plain latitude-longitude grid
+ * (six cells to a degree), so asking whether a point is dry is one lookup however often the camera moves.
+ */
+const MASK_PER_DEGREE = 6
+let landMask: Uint8Array | null = null
+function buildMask() {
+  const W = 360 * MASK_PER_DEGREE, H = 180 * MASK_PER_DEGREE
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const c = canvas.getContext('2d', { willReadFrequently: true })!
+  c.fillStyle = '#000'
+  c.beginPath()
+  geoPath(geoEquirectangular().scale(W / (2 * Math.PI)).translate([W / 2, H / 2]).precision(0), c)(bigLand)
+  c.fill()
+  const px = c.getImageData(0, 0, W, H).data
+  const mask = new Uint8Array(W * H)
+  for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3] > 127 ? 1 : 0
+  return mask
+}
+export function isLand(lng: number, lat: number) {
+  landMask ??= buildMask()
+  const x = Math.min(360 * MASK_PER_DEGREE - 1, Math.max(0, Math.floor((lng + 180) * MASK_PER_DEGREE)))
+  const y = Math.min(180 * MASK_PER_DEGREE - 1, Math.max(0, Math.floor((90 - lat) * MASK_PER_DEGREE)))
+  return landMask[y * 360 * MASK_PER_DEGREE + x] === 1
+}
+
+/**
+ * Coastlines projected once onto a reference Mercator. A fitted Mercator differs from it only by scale and offset,
+ * so each frame redraws these paths through a canvas transform instead of projecting every point again.
+ */
+const REF_SCALE = 1000
+let refPaths: { land: Path2D; bigLand: Path2D } | null = null
+function landPaths() {
+  if (!refPaths) {
+    // Projected straight into the paths: no path text to write out and read back.
+    const proj = geoMercator().scale(REF_SCALE).translate([0, 0]).precision(0)
+    const landPath = new Path2D()
+    const bigPath = new Path2D()
+    geoPath(proj, landPath as unknown as CanvasRenderingContext2D)(land as GeoPermissibleObjects)
+    geoPath(proj, bigPath as unknown as CanvasRenderingContext2D)(bigLand)
+    refPaths = { land: landPath, bigLand: bigPath }
+  }
+  return refPaths
+}
 export type Bounds = [[number, number], [number, number]] // [[west, south], [east, north]]
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -65,12 +111,19 @@ export class HarbourChart {
   private placed: Parcel[]
   private yearStartDay: number
   private yearEndDay: number
+  private flightDays: number
+  private ringDays: number
 
   constructor(private o: ChartOptions) {
     this.ctx = o.canvas.getContext('2d')!
     this.placed = o.parcels.filter((p) => p.lat !== null && p.lng !== null)
     this.yearStartDay = dayOfYear(o.parcels[0]?.date ?? '2026-01-01') - 3
-    this.yearEndDay = dayOfYear(o.parcels.at(-1)?.date ?? '2026-12-31') + 4
+    // A parcel's flight and its landing ring take the same share of real time however long the year runs.
+    const span = dayOfYear(o.parcels.at(-1)?.date ?? '2026-12-31') - this.yearStartDay
+    const daysPerSecond = span / Math.max(1, o.duration)
+    this.flightDays = Math.max(2.2, daysPerSecond * 0.55)
+    this.ringDays = Math.max(2, daysPerSecond * 0.6)
+    this.yearEndDay = dayOfYear(o.parcels.at(-1)?.date ?? '2026-12-31') + Math.max(4, this.flightDays + this.ringDays)
     this.homeWaters = o.homeWaters ?? this.findHomeWaters()
     this.camera = this.cameraFrom = this.cameraTo = this.fitBounds([])
     if (!o.size) new ResizeObserver(() => this.resize()).observe(o.canvas)
@@ -243,9 +296,22 @@ export class HarbourChart {
 
   /** Parcels that answer a question: drawn strong and named, the rest faded. Null shows the whole year again. */
   private focus: Set<number> | null = null
+  private focusStart = 0
+  private static FOCUS_MS = 520
   setFocus(ids: number[] | null) {
     this.focus = ids && ids.length ? new Set(ids) : null
+    this.focusStart = performance.now()
     this.showFinished()
+    if (!this.focus || this.o.size || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.focusStart = 0
+      this.draw(1)
+      return
+    }
+    const frame = () => {
+      this.draw(1)
+      this.raf = performance.now() - this.focusStart < HarbourChart.FOCUS_MS ? requestAnimationFrame(frame) : 0
+    }
+    this.raf = requestAnimationFrame(frame)
   }
 
   showFinished() {
@@ -261,7 +327,7 @@ export class HarbourChart {
     const day = lerp(this.yearStartDay, this.yearEndDay, progress)
     const shown = this.o.parcels.filter((p) => dayOfYear(p.date) <= day)
     const shownPlaced = shown.filter((p) => p.lat !== null)
-    const current = [...shownPlaced].reverse().find((p) => day - dayOfYear(p.date) < 6) ?? null
+    const current = [...shownPlaced].reverse().find((p) => day - dayOfYear(p.date) < this.flightDays + this.ringDays) ?? null
 
     // Camera: ease towards a frame that holds everything delivered so far.
     const target = this.fitBounds(shownPlaced)
@@ -283,7 +349,6 @@ export class HarbourChart {
     const proj = this.projection(this.camera)
     const { ctx, dpr } = this
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const path = geoPath(proj, ctx)
     const zoom = proj.scale() / 1000
 
     const finished = progress >= 1
@@ -291,7 +356,7 @@ export class HarbourChart {
     const [hx, hy] = proj(home)!
     const spanLng = this.camera[1][0] - this.camera[0][0]
 
-    this.drawBase(proj, path, zoom > 3)
+    this.drawBase(proj, zoom > 3)
     const miles = this.drawCourses(proj, shownPlaced, day, current, finished)
     const phone = this.w < 600
     const inset = this.wantsInset(spanLng) ? this.insetRect() : null
@@ -322,16 +387,17 @@ export class HarbourChart {
     rose: for (const r of [full, full * 0.85, Math.min(full, 14)]) {
       for (const spot of spots) {
         const [rx, ry] = proj(spot)!
-        const inFrame = rx > r + 30 && rx < this.w - r - 30 && ry > r + 40 && ry < this.h - r - 30
-        const clearHome = Math.hypot(rx - hx, ry - hy) > r + (phone ? 40 : 120)
-        const clearInset = !inset || rx + r < inset.x - 12 || ry + r < inset.y - 12 || rx - r > inset.x + inset.w + 12
-        const clearCartouche = !safe || safe.width > this.w * 0.6 || rx - r > safe.left + safe.width + 16 || ry + r < this.h - safe.height - 40
-        const clearLettering = taken.every((b) => rx + r + 8 < b.x || rx - r - 8 > b.x + b.w || ry + r + 8 < b.y || ry - r - 8 > b.y + b.h)
-        const clearEnds = this.ends.every(([ex, ey]) => Math.hypot(ex - rx, ey - ry) > r + 10)
-        const clearCourses = this.paths.every(([px, py]) => Math.hypot(px - rx, py - ry) > r + 4)
-        const wet = Array.from({ length: 9 }, (_, i) => i === 8 ? [rx, ry] : [rx + r * Math.cos(i * Math.PI / 4), ry + r * Math.sin(i * Math.PI / 4)])
-          .every(([x, y]) => !this.onLand(proj, x, y))
-        if (inFrame && clearHome && clearInset && clearCartouche && clearLettering && clearEnds && clearCourses && wet) {
+        const ok =
+          rx > r + 30 && rx < this.w - r - 30 && ry > r + 40 && ry < this.h - r - 30 &&
+          Math.hypot(rx - hx, ry - hy) > r + (phone ? 40 : 120) &&
+          (!inset || rx + r < inset.x - 12 || ry + r < inset.y - 12 || rx - r > inset.x + inset.w + 12) &&
+          (!safe || safe.width > this.w * 0.6 || rx - r > safe.left + safe.width + 16 || ry + r < this.h - safe.height - 40) &&
+          taken.every((b) => rx + r + 8 < b.x || rx - r - 8 > b.x + b.w || ry + r + 8 < b.y || ry - r - 8 > b.y + b.h) &&
+          this.ends.every(([ex, ey]) => Math.hypot(ex - rx, ey - ry) > r + 10) &&
+          this.paths.every(([px, py]) => Math.hypot(px - rx, py - ry) > r + 4) &&
+          Array.from({ length: 9 }, (_, i) => i === 8 ? [rx, ry] : [rx + r * Math.cos(i * Math.PI / 4), ry + r * Math.sin(i * Math.PI / 4)])
+            .every(([x, y]) => !this.onLand(proj, x, y))
+        if (ok) {
           this.compassRose(rx, ry, r)
           break rose
         }
@@ -343,7 +409,7 @@ export class HarbourChart {
     ctx.fillStyle = INK
     ctx.fill()
     this.label(this.o.home.town.toUpperCase(), hx, hy + 13, 'auto', '700 12px Spectral, Georgia, serif')
-    if (current && !finished && day - dayOfYear(current.date) > 2) this.placeName(proj, current)
+    if (current && !finished && day - dayOfYear(current.date) > this.flightDays) this.placeName(proj, current)
     if (finished && this.focus) this.nameFocus(proj, (p) => !inset || !this.inHomeWaters(p))
     else if (finished) this.drawNotes(proj, (p) => !inset || !this.inHomeWaters(p as Parcel))
     if (inset) {
@@ -355,33 +421,65 @@ export class HarbourChart {
     this.o.onTick({ shown, current, date: shown.at(-1)?.date ?? '', miles, done: progress >= 1 && this.cameraT >= 1 })
   }
 
-  private drawBase(proj: GeoProjection, path: ReturnType<typeof geoPath>, fineGrid: boolean) {
+  /**
+   * The sea, grid and coast for one camera. While the camera holds still the same picture is reused frame after
+   * frame from an off-screen copy, so only the courses are drawn anew.
+   */
+  private baseCache: Record<string, { key: string; canvas: HTMLCanvasElement }> = {}
+  private drawBase(proj: GeoProjection, fineGrid: boolean, slot: 'main' | 'inset' = 'main') {
+    const [tx, ty] = proj.translate()
+    const moving = slot === 'main' && this.cameraT < 1
+    if (this.o.size || moving) {
+      this.paintBase(this.ctx, proj, fineGrid)
+      return
+    }
+    const key = `${proj.scale()}|${tx}|${ty}|${this.w}|${this.h}|${this.dpr}|${fineGrid}`
+    let cached = this.baseCache[slot]
+    if (!cached || cached.key !== key) {
+      const canvas = cached?.canvas ?? document.createElement('canvas')
+      canvas.width = this.o.canvas.width
+      canvas.height = this.o.canvas.height
+      const c = canvas.getContext('2d')!
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
+      this.paintBase(c, proj, fineGrid)
+      cached = this.baseCache[slot] = { key, canvas }
+    }
     const ctx = this.ctx
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.drawImage(cached.canvas, 0, 0)
+    ctx.restore()
+  }
+
+  private paintBase(ctx: CanvasRenderingContext2D, proj: GeoProjection, fineGrid: boolean) {
     ctx.fillStyle = SEA
     ctx.fillRect(0, 0, this.w, this.h)
     ctx.beginPath()
-    path(fineGrid ? geoGraticule10Fine() : geoGraticule10())
+    geoPath(proj, ctx)(fineGrid ? geoGraticule10Fine() : geoGraticule10())
     ctx.strokeStyle = GRID
     ctx.lineWidth = 0.6
     ctx.stroke()
     // The shallow-water band narrows as the chart zooms out, and skips islets at ocean scale.
     const k = Math.max(0.3, Math.min(1, proj.scale() / 1800))
+    const paths = landPaths()
+    const zoom = proj.scale() / REF_SCALE
+    const [tx, ty] = proj.translate()
+    ctx.save()
+    ctx.transform(zoom, 0, 0, zoom, tx, ty)
     ctx.lineJoin = 'round'
-    ctx.beginPath()
-    path((k < 0.6 ? bigLand : land) as GeoPermissibleObjects)
+    const band = k < 0.6 ? paths.bigLand : paths.land
     ctx.strokeStyle = SHALLOW_FAR
-    ctx.lineWidth = 22 * k
-    ctx.stroke()
+    ctx.lineWidth = (22 * k) / zoom
+    ctx.stroke(band)
     ctx.strokeStyle = SHALLOW
-    ctx.lineWidth = 10 * k
-    ctx.stroke()
-    ctx.beginPath()
-    path(land as GeoPermissibleObjects)
+    ctx.lineWidth = (10 * k) / zoom
+    ctx.stroke(band)
     ctx.fillStyle = LAND
-    ctx.fill()
+    ctx.fill(paths.land)
     ctx.strokeStyle = INK
-    ctx.lineWidth = 0.7
-    ctx.stroke()
+    ctx.lineWidth = 0.7 / zoom
+    ctx.stroke(paths.land)
+    ctx.restore()
   }
 
   /** Courses: quiet while the year plays, the live one at full weight; all committed once the year is done. */
@@ -393,9 +491,12 @@ export class HarbourChart {
     const focus = finished ? this.focus : null
     // Faded courses first, so the answer's courses lie on top of them.
     const ordered = focus ? [...list.filter((p) => !focus.has(p.id)), ...list.filter((p) => focus.has(p.id))] : list
+    // An answer fades in: the other courses sink back over a moment rather than vanishing at once.
+    const f = focus ? easeOut(Math.min(1, (performance.now() - this.focusStart) / HarbourChart.FOCUS_MS)) : 0
     for (const p of ordered) {
       const lit = focus ? focus.has(p.id) : true
-      const drawT = Math.min(1, (day - dayOfYear(p.date)) / 2.2)
+      const age = day - dayOfYear(p.date)
+      const drawT = Math.min(1, age / this.flightDays)
       miles += (p.miles ?? 0) * easeOut(drawT)
       const pts = this.course(proj, home, [p.lng!, p.lat!], easeOut(drawT))
       if (this.collectEnds) this.paths.push(...pts)
@@ -403,14 +504,33 @@ export class HarbourChart {
       pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       const live = !finished && p === current
       ctx.strokeStyle = MAGENTA
-      ctx.globalAlpha = !lit ? 0.16 : live || finished ? 1 : 0.55
-      ctx.lineWidth = focus ? (lit ? 2.6 : 1) : live ? 2.4 : finished ? 1.6 : 1.1
+      ctx.globalAlpha = !lit ? lerp(1, 0.16, f) : live || finished ? 1 : 0.55
+      ctx.lineWidth = focus ? (lit ? lerp(1.6, 2.6, f) : lerp(1.6, 1, f)) : live ? 2.4 : finished ? 1.6 : 1.1
       ctx.stroke()
-      if (drawT >= 1) {
-        const [x, y] = pts.at(-1)!
-        if (this.collectEnds) this.ends.push([x, y])
+      const [x, y] = pts.at(-1)!
+      if (drawT < 1) {
+        // The parcel itself, at the head of its course.
         ctx.beginPath()
-        ctx.arc(x, y, focus && lit ? 4.5 : live ? 4.5 : finished ? 3 : 2.6, 0, Math.PI * 2)
+        ctx.arc(x, y, 3.2, 0, Math.PI * 2)
+        ctx.fillStyle = MAGENTA
+        ctx.fill()
+      } else {
+        if (this.collectEnds) this.ends.push([x, y])
+        // Landing: a ring spreads from the port of call and fades, as a sounding on still water.
+        const ringT = finished ? 1 : (age - this.flightDays) / this.ringDays
+        if (ringT < 1) {
+          const k = easeOut(ringT)
+          ctx.beginPath()
+          ctx.arc(x, y, 4 + k * 16, 0, Math.PI * 2)
+          ctx.strokeStyle = MAGENTA
+          ctx.globalAlpha = (1 - k) * 0.9
+          ctx.lineWidth = 1.6
+          ctx.stroke()
+          ctx.globalAlpha = !lit ? lerp(1, 0.16, f) : live || finished ? 1 : 0.55
+        }
+        const big = focus && lit ? lerp(3, 4.5, f) : live ? 4.5 : finished ? 3 : 2.6
+        ctx.beginPath()
+        ctx.arc(x, y, big, 0, Math.PI * 2)
         ctx.fillStyle = SEA
         ctx.fill()
         ctx.strokeStyle = MAGENTA
@@ -455,7 +575,7 @@ export class HarbourChart {
     ctx.beginPath()
     ctx.rect(r.x, r.y, r.w, r.h)
     ctx.clip()
-    this.drawBase(proj, geoPath(proj, ctx), true)
+    this.drawBase(proj, true, 'inset')
     this.drawCourses(proj, uk, day, current, finished)
     const [hx, hy] = proj([this.o.home.lng, this.o.home.lat])!
     ctx.beginPath()
@@ -523,7 +643,7 @@ export class HarbourChart {
   /** True when a canvas point falls on land (islets ignored). */
   private onLand(proj: GeoProjection, x: number, y: number) {
     const p = proj.invert?.([x, y])
-    return !!p && geoContains(bigLand, p)
+    return !!p && isLand(p[0], p[1])
   }
 
   /** The box label() will letter, so other marks can keep clear of it. */

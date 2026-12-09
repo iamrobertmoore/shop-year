@@ -7,22 +7,36 @@ import {
 import { database } from '../lib/years.ts'
 
 /**
+ * GET  /api/years/:slug/ask?q=...   (the page uses this: answers are kept at the edge, so a shared link is quick)
  * POST /api/years/:slug/ask  {question}
  * The text model picks a query shape; the database runs the SQL built from it; the reply carries the
  * answer, the SQL with its parameters, and the rows. A question asked before skips the model.
  */
 export default async (req: Request, context: Context) => {
-  if (req.method !== 'POST') return errorResponse(405, 'Use POST with a question.')
   const slug = context.params.slug ?? ''
   if (!SLUG_RE.test(slug)) return errorResponse(404, 'There is no year at that link.')
 
   let question = ''
-  try {
-    const body = (await req.json()) as { question?: unknown }
-    question = typeof body.question === 'string' ? body.question.replace(/\s+/g, ' ').trim() : ''
-  } catch {
-    return errorResponse(400, 'Send the question as JSON: {"question": "..."}')
+  if (req.method === 'GET') {
+    question = (new URL(req.url).searchParams.get('q') ?? '').replace(/\s+/g, ' ').trim()
+  } else {
+    try {
+      const body = (await req.json()) as { question?: unknown }
+      question = typeof body.question === 'string' ? body.question.replace(/\s+/g, ' ').trim() : ''
+    } catch {
+      return errorResponse(400, 'Send the question as JSON: {"question": "..."}')
+    }
   }
+  // An answer is the same for everyone until the year changes; GET answers are kept at the edge, purged with the year.
+  const kept: Record<string, string> =
+    req.method === 'GET'
+      ? {
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=86400',
+          'Netlify-Cache-Tag': `year-${slug}`,
+          'Netlify-Vary': 'query=q',
+        }
+      : {}
   if (question.length < 3) return errorResponse(400, 'Type a question first.')
   if (question.length > MAX_QUESTION) return errorResponse(400, `Keep the question under ${MAX_QUESTION} characters.`)
 
@@ -95,7 +109,7 @@ export default async (req: Request, context: Context) => {
       .catch((e) => console.warn(`ask ${slug}: cache write skipped: ${message(e)}`))
   }
 
-  if (!spec.answerable) return jsonResponse({ answerable: false, answer: UNANSWERABLE, spec, remembered })
+  if (!spec.answerable) return jsonResponse({ answerable: false, answer: UNANSWERABLE, spec, remembered }, 200, kept)
 
   const { sql, params } = buildAskQuery(yearId, spec)
   let rows: AskRow[]
@@ -114,9 +128,9 @@ export default async (req: Request, context: Context) => {
     return errorResponse(503, 'The database could not answer that just now. Please try again.')
   }
   const lit = litParcels(spec, rows)
-  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, sql, params, rows: rows.map(({ ids, ...r }) => r), lit, remembered })
+  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, sql, params, rows: rows.map(({ ids, ...r }) => r), lit, remembered }, 200, kept)
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : 'unknown error')
 
-export const config: Config = { path: '/api/years/:slug/ask', method: 'POST' }
+export const config: Config = { path: '/api/years/:slug/ask', method: ['GET', 'POST'] }

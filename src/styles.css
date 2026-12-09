@@ -320,7 +320,16 @@ footer p { margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--ink); }
 
 /* An answer, shown on the chart's cartouche */
 .asked { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--ink); }
+.asked-q { margin: 0 0 0.3rem; font-style: italic; color: var(--ink-soft); max-width: 38ch; }
 .asked-a { margin: 0; font-size: 1.15rem; line-height: 1.4; max-width: 34ch; }
+.cartouche.pending .asked-a { font-style: italic; color: var(--ink-soft); font-size: 1rem; animation: waiting 1.4s ease-in-out infinite alternate; }
+.cartouche.pending .asked-links { visibility: hidden; }
+@keyframes waiting { from { opacity: 1; } to { opacity: 0.45; } }
+/* The chart and its running total arrive together once the script is drawing, rather than a finished figure flicking to nought. */
+.js #chart { opacity: 0; transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.js .cartouche .miles { opacity: 0; transition: opacity 0.3s ease-out; }
+.js .cartouche.live .miles, .js .cartouche.live ~ #chart, .js .chart:has(.cartouche.live) #chart { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .cartouche.pending .asked-a { animation: none; } .js #chart, .js .cartouche .miles { transition: none; } }
 .asked-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.6rem 0 0; }
 .cartouche.answering .actions, .cartouche.answering .also { display: none; }
 .ask-show { margin: 0.9rem 0 0; }

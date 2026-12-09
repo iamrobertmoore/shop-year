@@ -89,9 +89,8 @@ export interface AskReply {
   remembered: boolean
 }
 
-export const askYear = (slug: string, question: string) =>
-  call<AskReply>(`/api/years/${encodeURIComponent(slug)}/ask`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ question }),
-  })
+/** Asked as a GET with the question tidied, so the same question from anyone is answered from the edge. */
+export const askYear = (slug: string, question: string) => {
+  const q = question.replace(/\s+/g, ' ').trim().replace(/[?!.\s]+$/, '').toLowerCase()
+  return call<AskReply>(`/api/years/${encodeURIComponent(slug)}/ask?q=${encodeURIComponent(q)}`)
+}

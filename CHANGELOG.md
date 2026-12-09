@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The year plays smoothly and in about nine seconds: the coast is projected once and redrawn through a canvas transform, the still parts of the chart are kept between frames, and the land test for lettering is a lookup. Each parcel now flies out along its course and lands with a spreading ring. The share card is drawn only when you scroll near it.
+- A question goes up on the chart's title box the moment it is asked, and the answer fades in over the year. A shared question link shows the whole year at once instead of playing it first. "Ask it a question" sits beside "Play the year again".
+- Answers are fetched with GET and kept at Netlify's edge, purged with the year, so an example or a shared question comes back quickly.
+
 - An answer lights up on the chart: its parcels drawn strong and named, the rest faded, the answer on the cartouche, the query one click away. The question box sits below the card.
 - The story is built from the year's moments (first parcel abroad, a town that came back, the longest quiet spell) and leaves the ledger's figures to the ledger.
 - The town with most parcels names every town level with it.
