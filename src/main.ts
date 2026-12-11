@@ -418,13 +418,74 @@ function renderWorkings(v: View, failed = false) {
 
 // ---------------------------------------------------------------- the story
 
+const dayNo = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000)
+const monthName = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
+
+/**
+ * The numbered notes on the chart: the year's moments, worked out from the rows (not written by the model), so each
+ * one says something a customer would care about. Furthest, first abroad, biggest parcel, a town that came back;
+ * then, if those land on fewer than three towns, the town with most parcels and the last parcel of the year.
+ */
+function moments(v: View): { town: string; text: string; line: PlacedLine }[] {
+  type P = { id: number; date: string; line: PlacedLine; lines: PlacedLine[]; items: number }
+  const byId = new Map<number, P>()
+  for (const l of v.lines) {
+    if (l.lat === null || l.lng === null || !l.town) continue
+    const p = byId.get(l.parcel) ?? { id: l.parcel, date: l.date, line: l, lines: [], items: 0 }
+    p.lines.push(l)
+    p.items += l.quantity
+    byId.set(l.parcel, p)
+  }
+  const ps = [...byId.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+  if (!ps.length) return []
+  const key = (l: PlacedLine) => `${l.town.toLowerCase()}|${l.country}`
+  const label = (l: PlacedLine) =>
+    l.country === v.home.country ? l.town : l.country === 'United States' && l.region ? `${l.town}, ${l.region}` : `${l.town}, ${l.country}`
+  const what = (p: P) => itemsLine(p)
+  const out: { town: string; text: string; line: PlacedLine }[] = []
+  const add = (p: P | undefined, text: string) => {
+    if (!p || out.length >= 4 || out.some((n) => key(n.line) === key(p.line))) return
+    out.push({ town: label(p.line), text, line: p.line })
+  }
+
+  const far = ps.reduce<P | undefined>((a, p) => ((p.line.miles ?? 0) > (a?.line.miles ?? 0) ? p : a), undefined)
+  if (far && far.line.miles) add(far, `The furthest, ${nf.format(Math.round(far.line.miles))} miles: ${what(far)}, on ${shortDate(far.date)}.`)
+  const abroad = ps.find((p) => p.line.country !== v.home.country)
+  if (abroad) add(abroad, `The first parcel abroad: ${what(abroad)}, on ${shortDate(abroad.date)}.`)
+  const big = ps.reduce<P | undefined>((a, p) => (p.items > (a?.items ?? 0) ? p : a), undefined)
+  if (big && big.items > 1) add(big, `The biggest parcel: ${what(big)}, on ${shortDate(big.date)}.`)
+
+  // The town that came back after the longest wait (two months or more).
+  const visits = new Map<string, P[]>()
+  for (const p of ps) visits.set(key(p.line), [...(visits.get(key(p.line)) ?? []), p])
+  let back: { a: P; b: P; gap: number } | null = null
+  for (const vs of visits.values())
+    for (let i = 1; i < vs.length; i++) {
+      const gap = dayNo(vs[i].date) - dayNo(vs[i - 1].date)
+      if (gap >= 60 && (!back || gap > back.gap)) back = { a: vs[i - 1], b: vs[i], gap }
+    }
+  if (back) add(back.b, `A parcel in ${monthName(back.a.date)}, then the town ordered again in ${monthName(back.b.date)}.`)
+
+  if (out.length < 3) {
+    const most = [...visits.values()].sort((a, b) => b.length - a.length)[0]
+    if (most && most.length > 1) add(most[0], `More parcels than anywhere else: ${most.length} in the year.`)
+    const last = ps.at(-1)!
+    add(last, `The last parcel of the year: ${what(last)}, on ${shortDate(last.date)}.`)
+  }
+  return out
+}
+
 function renderStory(v: View, state: 'waiting' | 'writing' | 'failed' | 'ready', message = '') {
   const box = $('story')
   const notes = $<HTMLOListElement>('chart-notes')
   const byline = $('story-byline')
   $('told').setAttribute('aria-busy', String(state === 'waiting' || state === 'writing'))
+  // The numbered notes come from the rows, so they show whether or not the story has been written.
+  const placed = v.lines ? moments(v) : []
+  notes.innerHTML = placed.map((n) => `<li><span class="town">${esc(n.town)}</span> ${esc(n.text)}</li>`).join('')
+  notes.hidden = !placed.length
+  chart?.setNotes(placed.map((n, i) => ({ lng: n.line.lng!, lat: n.line.lat!, n: i + 1 })))
   if (state !== 'ready' || !v.story) {
-    notes.hidden = true
     byline.hidden = true
     const text =
       state === 'writing'
@@ -437,13 +498,7 @@ function renderStory(v: View, state: 'waiting' | 'writing' | 'failed' | 'ready',
   }
   const st = v.story
   box.innerHTML = `<p class="story-title">${esc(st.title)}</p>` + st.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')
-  const placed = st.notes
-    .map((n) => ({ ...n, line: v.lines.find((l) => l.town.toLowerCase() === n.town.toLowerCase() && l.lat !== null) }))
-    .filter((n) => n.line)
-  notes.innerHTML = placed.map((n) => `<li><span class="town">${esc(n.town)}</span> ${esc(n.text)}</li>`).join('')
-  notes.hidden = !placed.length
   byline.hidden = false
-  chart?.setNotes(placed.map((n, i) => ({ lng: n.line!.lng!, lat: n.line!.lat!, n: i + 1 })))
 }
 
 /** Shortens a long listing title at a word break, with an ellipsis. */
@@ -600,7 +655,7 @@ async function startShared(slug: string) {
     y = await getYear(slug)
   } catch (e) {
     $('what').textContent = e instanceof ApiError && e.status === 404 ? 'There is no year at this address.' : 'This year could not be fetched just now.'
-    for (const id of ['shop', 'replay', 'ask-jump']) $(id).hidden = true
+    for (const id of ['shop', 'replay', 'ask-jump', 'zoom']) $(id).hidden = true
     plotting.textContent = e instanceof ApiError && e.status !== 404 ? 'Try again in a minute.' : ''
     renderStory({} as View, 'failed', ' ')
     return

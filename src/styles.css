@@ -47,6 +47,7 @@ a:hover { color: var(--magenta-deep); text-decoration-thickness: 2px; }
 
 /* Zoom, lettered like the chart's own furniture */
 .zoom { position: absolute; top: 2.6rem; right: 2.6rem; display: flex; gap: 0.4rem; align-items: start; }
+.zoom[hidden] { display: none; }
 .zoom button {
   font: 600 1.15rem/1 Spectral, Georgia, serif;
   min-width: 2.4rem; height: 2.4rem;

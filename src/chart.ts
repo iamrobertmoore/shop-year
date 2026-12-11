@@ -228,6 +228,21 @@ export class HarbourChart {
       return pr
     }
     let proj = fit()
+    // The reserved height is capped so the chart is not squashed; if a parcel still ends under the cartouche (a far
+    // course into its corner), lift a little at a time until it shows, up to the cartouche's full height.
+    if (overlays) {
+      const box = { x: safe.left, y: this.h - safe.height, w: safe.width, h: safe.height }
+      const full = safe.height + pad * 0.5
+      const hidden = (pr: GeoProjection) => this.o.parcels.some((p) => {
+        if (p.lng === null || p.lat === null || (wide && this.inHomeWaters(p))) return false
+        const [x, y] = pr([p.lng, p.lat])!
+        return x > box.x - 10 && x < box.x + box.w + 10 && y > box.y - 10 && y < box.y + box.h
+      })
+      while (hidden(proj) && bottom < full) {
+        bottom = Math.min(full, bottom + this.h * 0.03)
+        proj = fit()
+      }
+    }
     // On phones the inset overlays the chart: lift the world until no parcel ends underneath it.
     if (!overlays && this.w < 600 && wide) {
       const r = this.insetRect()
@@ -809,7 +824,8 @@ export class HarbourChart {
     // On the live page the host's own badge sits fixed in the bottom-right corner; keep the inset clear of it.
     const bottom = phone || this.o.size ? edge : 76
     // On a world-wide chart a far parcel can sit in the bottom-right corner; the inset then moves to the top right.
-    if (this.insetTop) return { x: this.w - edge - w, y: edge + 18, w, h }
+    // At the top it sits below the zoom buttons (top 2.6rem, 2.4rem high; 1.9rem and 2.2rem on phones).
+    if (this.insetTop) return { x: this.w - edge - w, y: phone ? 78 : 98, w, h }
     return { x: this.w - edge - w, y: this.h - bottom - h, w, h }
   }
 
