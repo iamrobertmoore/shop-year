@@ -272,6 +272,8 @@ Rules:
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
 - The page already prints the totals (parcels, items, miles, towns, countries), how many of each thing went out, the parcels in each month, the best seller and the town with most parcels. Never give any of those numbers, and never name the busiest or quietest months. Numbered notes on the chart mark the furthest parcel, the biggest parcel, the first parcel abroad and a town that ordered again; you may tell at most one of those, in your own words.
 - Open on the one moment a customer would find most surprising or human, and tell it as a small scene from the maker's side (what went, where to, how far or how long after). Then two or three more moments from the list. Never list parcels one after another, and use at most three dates in the whole story. Never mention parcels that could not be placed.
+- Name the home town at most once. Never write a sentence that only says what kinds of thing went out.
+- The voice, shown with a different shop's facts (for tone only; never copy them): "Two tea towels went 3,412 miles to Boston in January, the first parcel I sent out of the country. Bath ordered in March, and again in October, seven months later." Short sentences, each one a thing that happened.
 - Every sentence says a fact. Never comment on the facts or the data (nothing like "stood out", "looking back", "it was a year of", "across the seasons"); say the next fact instead.
 - End the last paragraph with one short, plain sentence thanking the people who ordered.
 - Talk about kinds of thing, never about listings, and never mention that a thing was listed more than once.
