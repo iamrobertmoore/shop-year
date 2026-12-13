@@ -50,17 +50,18 @@
               <button class="replay" id="asked-clear" type="button">Show the whole year</button>
             </p>
           </div>
+          <p class="source"><span id="db-rows">Every figure here</span> is a query on Netlify Database. <a href="#workings" id="see-sql">See the SQL</a></p>
           <div class="actions">
             <a class="action" id="primary" href="#your-shop">Try your own orders</a>
             <button class="replay" id="replay" type="button">Play the year again</button>
             <a class="replay" id="ask-jump" href="#ask">Ask it a question</a>
           </div>
-          <p class="also" id="also">Made-up shops, from sample files: <a href="/y/made-up-pottery">a potter in Yorkshire</a> and <a href="/y/made-up-candles">a candle maker in North Carolina</a>.</p>
+          <p class="also" id="also">It takes an Etsy or Shopify orders export, or any CSV. Or open a made-up shop&rsquo;s year: <a href="/y/made-up-pottery">a potter in Yorkshire</a> or <a href="/y/made-up-candles">a candle maker in North Carolina</a>.</p>
         </div>
       </section>
 
       <section class="told" id="told" aria-labelledby="told-title" aria-busy="true">
-        <h2 id="told-title">The year, in my words</h2>
+        <h2 id="told-title">The year, told from my orders</h2>
         <div class="story" id="story">
           <p class="waiting">Reading the year back from the database.</p>
         </div>
@@ -119,9 +120,9 @@
           <button class="action" type="submit" id="ask-go">Ask</button>
         </form>
         <p class="ask-try" id="ask-try">Try
-          <button type="button" class="linkish" data-q="Which town had the most parcels?">Which town had the most parcels?</button>,
+          <button type="button" class="linkish" data-q="Where did the parcels abroad go?">Where did the parcels abroad go?</button>,
           <button type="button" class="linkish" data-q="What went furthest?">What went furthest?</button>,
-          <button type="button" class="linkish" data-q="How many parcels went abroad?">How many parcels went abroad?</button> or
+          <button type="button" class="linkish" data-q="Which town had the most parcels?">Which town had the most parcels?</button> or
           <button type="button" class="linkish" data-q="Which day of the week do I post most?">Which day of the week do I post most?</button>
         </p>
         <div class="ask-answer" id="ask-answer" aria-live="polite"></div>

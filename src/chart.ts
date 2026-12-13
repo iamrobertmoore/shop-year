@@ -220,10 +220,19 @@ export class HarbourChart {
       const r = wide ? this.insetRect() : null
       const cartouche = { x: safe.left, y: this.h - safe.height, w: safe.width, h: safe.height }
       const hidden = (pr: GeoProjection) => under(pr, cartouche) || (!!r && under(pr, r))
+      // Lifting shrinks the chart; it stops before the world would show twice across the frame. A course that
+      // still ends under the cartouche (Australia from the Americas) is brought out when a question lights it.
+      const least = this.w / (2 * Math.PI)
       let pr = fit()
       while (hidden(pr) && bottom < full) {
+        const was = bottom
         bottom = Math.min(full, bottom + this.h * 0.04)
-        pr = fit()
+        const next = fit()
+        if (next.scale() < least) {
+          bottom = was
+          break
+        }
+        pr = next
       }
       return pr
     }
@@ -445,6 +454,7 @@ export class HarbourChart {
     this.focus = ids && ids.length ? new Set(ids) : null
     this.focusStart = performance.now()
     this.showFinished()
+    this.frameFocus()
     if (!this.focus || this.o.size || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.focusStart = 0
       this.draw(1)
@@ -455,6 +465,44 @@ export class HarbourChart {
       this.raf = performance.now() - this.focusStart < HarbourChart.FOCUS_MS ? requestAnimationFrame(frame) : 0
     }
     this.raf = requestAnimationFrame(frame)
+  }
+
+  /** Whether the view was moved to show a lit parcel, so showing the whole year again puts it back. */
+  private framed = false
+  /**
+   * When a lit parcel ends under the cartouche or off the frame, glide the chart (a little closer in) so the
+   * lit parcels and home sit in the open water beside the cartouche. Otherwise the view is left as it is.
+   */
+  private frameFocus() {
+    if (!this.focus) {
+      if (this.framed) this.resetView(!this.o.size)
+      this.framed = false
+      return
+    }
+    const safe = this.o.safeArea()
+    if (!safe || safe.width >= this.w * 0.6 || this.view.k > 1.001) return
+    const proj = this.projection(this.camera)
+    const inset = this.wantsInset(this.camera[1][0] - this.camera[0][0])
+    const pts = this.placed
+      .filter((p) => this.focus!.has(p.id) && !(inset && this.inHomeWaters(p)))
+      .map((p) => proj([p.lng!, p.lat!])!)
+    if (!pts.length) return
+    const box = { x: safe.left, y: this.h - safe.height, w: safe.width, h: safe.height }
+    const lost = pts.some(([x, y]) => x < 8 || x > this.w - 8 || y < 8 || y > this.h - 8 ||
+      (x > box.x - 10 && x < box.x + box.w + 10 && y > box.y - 10))
+    if (!lost) return
+    pts.push(proj([this.o.home.lng, this.o.home.lat])!)
+    const xs = pts.map((q) => q[0])
+    const ys = pts.map((q) => q[1])
+    const b = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }
+    // The open water: right of the cartouche, under the zoom buttons.
+    const r = { x0: box.x + box.w + 40, x1: this.w - 40, y0: 110, y1: this.h - 40 }
+    const k = Math.max(1.12, Math.min(2.5, Math.min((r.x1 - r.x0) / Math.max(1, b.x1 - b.x0), (r.y1 - r.y0) / Math.max(1, b.y1 - b.y0)) * 0.85))
+    if ((b.x1 - b.x0) * k > r.x1 - r.x0 || (b.y1 - b.y0) * k > r.y1 - r.y0) return
+    const cx = (r.x0 + r.x1) / 2
+    const cy = (r.y0 + r.y1) / 2
+    this.framed = true
+    this.settle({ k, ox: cx - ((b.x0 + b.x1) / 2) * k, oy: cy - ((b.y0 + b.y1) / 2) * k }, !this.o.size)
   }
 
   // ---------------------------------------------------------------- the visitor's zoom, pan and pointing
@@ -857,8 +905,11 @@ export class HarbourChart {
     ctx.fillStyle = INK
     ctx.fill()
     this.waterName(proj, [-2.6, 50.1], 'The Channel', 11)
+    // Names lettered in the inset stay inside it, so none is cut off at its edge.
+    this.labelArea = { x: r.x + 4, y: r.y + titleH + 2, w: r.w - 8, h: r.h - titleH - 6 }
     if (finished && this.focus) this.nameFocus(proj, (p) => this.inHomeWaters(p))
     else if (finished) this.drawNotes(proj, (p) => this.inHomeWaters(p as Parcel))
+    this.labelArea = null
     ctx.fillStyle = SEA
     ctx.fillRect(r.x, r.y, r.w, titleH)
     ctx.restore()
@@ -921,13 +972,17 @@ export class HarbourChart {
   }
 
   /** The box label() will letter, so other marks can keep clear of it. */
+  /** Where names may be lettered just now: the inset while it is drawn, else the whole chart. */
+  private labelArea: Box | null = null
+  private get labelRight() { return this.labelArea ? this.labelArea.x + this.labelArea.w : this.w - 28 }
+
   private labelBox(text: string, x: number, y: number, font: string): Box {
     const ctx = this.ctx
     ctx.font = font
     ctx.letterSpacing = '0.12em'
     const w = ctx.measureText(text).width
     ctx.letterSpacing = '0px'
-    const right = x + 12 + w < this.w - 28
+    const right = x + 12 + w < this.labelRight
     return { x: right ? x + 9 : x - 9 - w, y: y - 9, w, h: 16 }
   }
 
@@ -982,6 +1037,8 @@ export class HarbourChart {
       if (safe && x > safe.left - 8 && x < safe.left + safe.width + 120 && y > this.h - safe.height - 8) continue
       const box = this.labelBox(p.town.toUpperCase(), x, y, font)
       if (box.x < 16) continue
+      const a = this.labelArea
+      if (a && (box.x < a.x || box.x + box.w > a.x + a.w || box.y < a.y || box.y + box.h > a.y + a.h)) continue
       const pad = 3
       if (taken.some((b) => box.x < b.x + b.w + pad && box.x + box.w + pad > b.x && box.y < b.y + b.h + pad && box.y + box.h + pad > b.y)) continue
       taken.push(box)
@@ -1001,7 +1058,7 @@ export class HarbourChart {
     ctx.font = font
     ctx.letterSpacing = '0.12em'
     const w = ctx.measureText(text).width
-    const right = side === 'left' || x + 12 + w < this.w - 28
+    const right = side === 'left' || x + 12 + w < this.labelRight
     const tx = right ? x + 9 : x - 9
     ctx.textBaseline = 'middle'
     ctx.textAlign = right ? 'left' : 'right'
@@ -1116,6 +1173,8 @@ export class HarbourChart {
     for (let lng = firstLng; lng <= lngAt(x1); lng += step) {
       const x = xAt(lng)
       if (x < x0 + 40 || x > x1 - 40) continue
+      // On a phone every other degree is lettered, and none under the zoom buttons and their hint.
+      if (this.w < 600 && (Math.round(lng / step) % 2 !== 0 || x > this.w - 260)) continue
       const l = ((((lng + 180) % 360) + 360) % 360) - 180
       letter(`${Math.abs(l)}°${l < 0 && l > -180 ? 'W' : l > 0 && l < 180 ? 'E' : ''}`, x, y0 + band + 4)
     }

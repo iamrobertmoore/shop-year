@@ -373,7 +373,7 @@ function renderLedger(v: View) {
   if (k.length) {
     const made = k.map(([name, n]) => `${n} ${n === 1 ? name : plural(name)}`)
     const list = made.length > 1 ? `${made.slice(0, -1).join(', ')} and ${made.at(-1)}` : made[0]
-    rows.push(['Most made', `${list}${metres ? `, ${nf.format(metres)} metres of pole in all` : ''}.`])
+    rows.push(['Most sent', `${list}${metres ? `, ${nf.format(metres)} metres of pole in all` : ''}.`])
   } else rows.push(['Pieces', `${nf.format(s.items)} in ${nf.format(s.parcels)} parcels.`])
   if (s.topTown && s.topTown.parcels > 1)
     rows.push([
@@ -655,7 +655,7 @@ async function startShared(slug: string) {
   $('workshop').hidden = true
   $('home-link').hidden = false
   $('also').innerHTML = `<a href="/">See the year this was built for</a>: a curtain-pole maker in Whitstable.`
-  $('told-title').textContent = 'The year, in words'
+  $('told-title').textContent = 'The year, told from the orders'
   $('card-title').textContent = 'A card for your customers'
   $('card-lead').textContent =
     'The chart and every figure on it come from your year. The small picture is drawn by an image model through Netlify AI Gateway, from your item titles.'
@@ -794,10 +794,17 @@ function showOnChart(a: { question: string; answer: string; lit: number[] } | nu
   $('asked-a').textContent = a?.answer ?? ''
   $('asked-query').hidden = !a?.lit.length
   chart?.setFocus(a?.lit.length ? a.lit : null)
+  // The chart may glide to bring a lit parcel out from under the title box; the zoom buttons follow it.
+  syncZoom()
+  setTimeout(syncZoom, 350)
   if (a && scroll) toChart()
 }
 
 $('asked-clear').addEventListener('click', () => showOnChart(null))
+$('see-sql').addEventListener('click', () => {
+  const d = $<HTMLDetailsElement>('workings')
+  d.open = true
+})
 $('asked-again').addEventListener('click', () => {
   $('ask').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   askInput.focus({ preventScroll: true })
@@ -835,7 +842,8 @@ async function showTotals() {
     const res = await fetch('/api/totals')
     if (!res.ok) return
     const t = (await res.json()) as { shops: number; parcels: number; miles: number; countries: number; sql: string }
-    if (!t.shops) return
+    // One or two shops would read as an empty site, so the line waits for a third.
+    if (t.shops < 3) return
     $('totals-line').textContent =
       `Every real shop on the site, added up in one query: ${t.shops === 1 ? 'one shop so far' : `${nf.format(t.shops)} shops`}, ${nf.format(t.parcels)} parcels, ${nf.format(t.miles)} miles, to ${t.countries} countries. Years made from the made-up sample files are left out.`
     $('totals-sql').textContent = t.sql
