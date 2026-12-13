@@ -271,5 +271,6 @@ describe('yearMoments', () => {
     expect(usable).toContain('Longest quiet spell')
     expect(usable).not.toContain('First parcel abroad')
     expect(STORY_INSTRUCTIONS).not.toContain('by hand')
+    expect(STORY_INSTRUCTIONS).toContain('thanking the people who ordered')
   })
 })
