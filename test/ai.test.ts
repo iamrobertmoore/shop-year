@@ -262,4 +262,14 @@ describe('yearMoments', () => {
     expect(m[2]).toBe('Longest quiet spell: 77 days with nothing posted after 1 February 2026; the next parcel went to York, United Kingdom on 20 April 2026.')
     expect(m[3]).toContain('Last so far: Bath, United Kingdom, on 21 April 2026.')
   })
+  it('tells the story which moments are already notes on the chart, so it leaves them out', () => {
+    const ls = [line(1, '2026-01-05', 'York'), line(2, '2026-02-01', 'Lyon', 'France'), line(3, '2026-04-20', 'York'), line(4, '2026-04-21', 'Bath')]
+    const p = buildStoryPrompt({ home: { town: 'Whitstable', region: 'Kent', country: 'United Kingdom' }, lines: ls, stats: statsFromLines(ls) })
+    const [usable, printed] = p.input.split('Already printed as notes on the chart')
+    expect(printed).toContain('First parcel abroad: Lyon, France')
+    expect(printed).toContain('York, United Kingdom came back')
+    expect(usable).toContain('Longest quiet spell')
+    expect(usable).not.toContain('First parcel abroad')
+    expect(STORY_INSTRUCTIONS).not.toContain('by hand')
+  })
 })

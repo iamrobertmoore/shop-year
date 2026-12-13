@@ -164,6 +164,7 @@ function startChart(v: View) {
         return
       }
       if (done) {
+        showHint()
         milesEl.textContent = nf.format(s.miles)
         plotting.textContent = factsLine(view!)
         return
@@ -186,8 +187,20 @@ const port = $('port')
 const zoomOut = $<HTMLButtonElement>('zoom-out')
 const zoomWhole = $('zoom-whole')
 
+// A quiet hint, once the year has played, that the ports open; gone for good once a port has been opened or the chart zoomed.
+const hint = $('zoom-hint')
+let hintUsed = false
+function showHint() {
+  if (!hintUsed) hint.classList.add('shown')
+}
+function dropHint() {
+  hintUsed = true
+  hint.classList.remove('shown')
+}
+
 function syncZoom() {
   const k = chart?.zoom ?? 1
+  if (k > 1) dropHint()
   canvas.classList.toggle('zoomed', k > 1)
   zoomOut.disabled = k <= 1
   zoomWhole.hidden = k <= 1
@@ -208,6 +221,7 @@ function showPort(x: number, y: number, pinned: boolean) {
     if (!port.classList.contains('pinned') || pinned) hidePort()
     return
   }
+  dropHint()
   const [p] = hit.parcels
   const n = hit.parcels.length
   const items = hit.parcels.reduce((a, q) => a + q.items, 0)
@@ -355,11 +369,7 @@ function renderLedger(v: View) {
   const k = kinds(v.lines)
   const metres = poleMetres(v)
   const rows: [string, string][] = []
-  if (s.furthest) {
-    const f = v.lines.find((l) => l.town === s.furthest!.town && l.country === s.furthest!.country)
-    const where = f?.country === 'United States' && f.region ? `${f.region},` : `${s.furthest.country},`
-    rows.push(['Furthest', `${s.furthest.town}, ${where} ${nf.format(Math.round(s.furthest.miles))} miles away.`])
-  }
+  // The furthest and the biggest parcel are numbered notes on the chart, so the ledger leaves them out.
   if (k.length) {
     const made = k.map(([name, n]) => `${n} ${n === 1 ? name : plural(name)}`)
     const list = made.length > 1 ? `${made.slice(0, -1).join(', ')} and ${made.at(-1)}` : made[0]
@@ -370,8 +380,6 @@ function renderLedger(v: View) {
       (s.topTown.tied ?? 1) > 1 ? 'Joint most parcels' : 'Most parcels',
       `${townsLevel(s.topTown)}${s.towns ? `, out of ${nf.format(s.towns)} towns in all` : ''}.`,
     ])
-  if (s.biggestParcel && s.biggestParcel.items > 1)
-    rows.push(['Biggest parcel', `${s.biggestParcel.items} pieces to ${s.biggestParcel.town}, on ${longDate(s.biggestParcel.date)}.`])
   // A busy day or a run of days is worth a line only when it is big enough to say something; a tie is said as one.
   if (s.busiestDay && s.busiestDay.parcels >= 4) {
     const tied = (s.busiestDay.tied ?? 1) > 1
@@ -509,8 +517,12 @@ const clip = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).rep
 let cardUrl = ''
 let cardRun = 0
 let cardShown = 0
-/** The card is drawn when a visitor scrolls near it, so the drawing never competes with the year playing. */
+/**
+ * The card is drawn when a visitor scrolls near it, or once the year has had time to play, so the drawing never
+ * competes with the opening and the card is ready for anyone who jumps straight down the page.
+ */
 const cardNear = new Promise<void>((resolve) => {
+  setTimeout(() => (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 0)))(() => resolve()), 7000)
   const io = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) {
       io.disconnect()
@@ -728,13 +740,13 @@ async function ask(question: string) {
     out.innerHTML = `<p class="ask-said">${esc(q)}</p>
       <p class="ask-reply">${esc(r.answer)}</p>
       ${r.lit?.length ? '<p class="ask-show"><button class="replay" type="button" id="ask-show">See it on the chart</button></p>' : ''}
-      ${r.remembered ? '<p class="ask-note">Asked before, so the database answered without asking the model again.</p>' : ''}
       <details class="workings" id="ask-workings">
         <summary>The query that answered it</summary>
         <div class="workings-body">
           <pre><code>${esc(r.sql)}</code></pre>
           <p class="ask-params">${params}. The first value is this year's number, so the query can only read its parcels.</p>
           ${table}
+          ${r.remembered ? '<p class="ask-note">This question was asked before, so the database ran its query again without calling the model.</p>' : ''}
         </div>
       </details>`
     const lit = r.lit ?? []

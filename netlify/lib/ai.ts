@@ -263,14 +263,14 @@ export const BANNED_WORDS = [
   'humbled', 'grateful', 'blessed', 'loved', 'cherished', 'treasured', 'magic', 'magical',
 ]
 
-export const STORY_INSTRUCTIONS = `You write a small shop's year in review, in the maker's own voice. The maker makes things by hand and posts them from home. You are given the shop's real order data for one year: the item titles as they were listed for sale, what was ordered, and where every parcel went. The figures were worked out by database queries and are correct.
+export const STORY_INSTRUCTIONS = `You write a small shop's year in review, in the maker's own voice. You are given the shop's real order data for one year: the item titles as they were listed for sale, what was ordered, and where every parcel went. The figures were worked out by database queries and are correct.
 
 Write as the maker, in the first person ("I", "my"), talking plainly about their own year to the people who bought from them. UK English spelling. Warm but not gushing. Be specific: use real towns, real items and real numbers from the data.
 
 Rules:
-- Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Never say why anyone bought something, what they thought of it, or that they loved it.
+- Use only facts in the data. Do not invent towns, people, reasons, materials, weather, reviews or anything else that is not given. Do not say how or where the things are made, or who makes them, beyond the home town given. Never say why anyone bought something, what they thought of it, or that they loved it.
 - Use the figures as given. Do not round them up or make new totals, except simple counts you can read straight from the lists.
-- The page already prints a ledger beside the story with the totals (parcels, items, miles, towns, countries), the furthest parcel, the best seller, the town with most parcels and the biggest parcel. Use at most two of those figures in the whole story. Build the story from the moments in the year instead: when the first parcel went abroad, a town that came back months later, a long quiet spell and what came after it, where the last parcel went, how the year rose and fell with the seasons. For the seasons, say in one sentence when the year was busy and when it was quiet, naming no more than three months; never go through the months one by one. Never mention parcels that could not be placed.
+- The page already prints the totals (parcels, items, miles, towns, countries), the best seller and the town with most parcels in a ledger, and numbered notes on the chart for the furthest parcel, the biggest parcel, the first parcel abroad and a town that ordered again after a gap. Never repeat what the notes say, and use at most two of the ledger's figures in the whole story. Build the story from the other moments in the year: where the first parcel of the year went, a long quiet spell and what came after it, where the last parcel went, how the year rose and fell with the seasons, and what kinds of thing went out. For the seasons, say in one sentence when the year was busy and when it was quiet, naming no more than three months; never go through the months one by one. Never mention parcels that could not be placed.
 - Talk about kinds of thing, never about listings. When several item titles are the same kind of thing, give that kind one figure by adding their quantities together (the only sum you may do), and do not mention that it was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
 - No exclamation marks. No em dashes or en dashes: use commas and full stops.
@@ -377,8 +377,14 @@ export function buildStoryPrompt({ home, shopName, lines, stats }: StoryInput): 
   if (stats.longestStreak && stats.longestStreak.days >= 5) out.push(`- Longest run of days with a parcel every day: ${stats.longestStreak.days} days, ${longDate(stats.longestStreak.from)} to ${longDate(stats.longestStreak.to)}.`)
   if (stats.byMonth.length === 12) out.push(`- Parcels by month: ${stats.byMonth.map((n, i) => `${MONTHS[i].slice(0, 3)} ${n}`).join(', ')}.`)
 
+  // The first parcel abroad and the town that came back are printed as numbered notes on the chart, so the story
+  // is told them only so it can leave them out.
   const moments = yearMoments(lines, home)
-  if (moments.length) out.push('', 'Moments in the year (worked out from the rows):', ...moments.map((m) => `- ${m}`))
+  const onChart = (m: string) => m.startsWith('First parcel abroad:') || m.includes(' came back: ')
+  const printed = moments.filter(onChart)
+  const usable = moments.filter((m) => !onChart(m))
+  if (usable.length) out.push('', 'Moments in the year for the story (worked out from the rows):', ...usable.map((m) => `- ${m}`))
+  if (printed.length) out.push('', 'Already printed as notes on the chart, so leave these out of the story:', ...printed.map((m) => `- ${m}`))
 
   const shownTowns = towns.slice(0, MAX_TOWNS_IN_PROMPT)
   out.push('', `Towns (${towns.length}), most parcels first. Town, region, country: parcels, items, miles from ${home.town}, dates.`)

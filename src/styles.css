@@ -60,6 +60,16 @@ a:hover { color: var(--magenta-deep); text-decoration-thickness: 2px; }
 .zoom button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 3px; }
 .zoom .zoom-whole { font: italic 400 0.95rem/1 Spectral, Georgia, serif; padding: 0 0.8rem; }
 .zoom .zoom-whole[hidden] { display: none; }
+.zoom-hint {
+  align-self: center; margin-right: 0.4rem; padding: 0.25rem 0.6rem;
+  font: italic 400 0.92rem/1.2 Spectral, Georgia, serif; color: var(--ink);
+  background: color-mix(in srgb, var(--sea) 90%, transparent);
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.zoom-hint.shown { opacity: 1; }
+.zoom-hint[hidden] { display: none; }
+.zoom-hint .on-touch { display: none; }
+@media (hover: none) { .zoom-hint .on-hover { display: none; } .zoom-hint .on-touch { display: inline; } }
 
 /* A port of call, opened by pointing at it */
 .port {
@@ -152,7 +162,7 @@ h1 .rest {
 .told, .notes, .ask, .yours, .card-section, .workshop {
   max-width: 72rem;
   margin: 0 auto;
-  padding: clamp(4rem, 9vw, 7rem) clamp(1.5rem, 5vw, 4rem) clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(3rem, 6vw, 4.75rem) clamp(1.5rem, 5vw, 4rem) clamp(2rem, 4vw, 3rem);
 }
 .story { max-width: 62ch; }
 .story p { margin: 0 0 1.1rem; font-size: 1.25rem; line-height: 1.6; }
