@@ -10,6 +10,7 @@
 - The story opens on one moment from the year (it may retell one of the chart's notes, in its own words), gives none of the ledger's totals and uses at most three dates. It is told from the orders, and its heading now says so. The model is no longer asked for notes, so the year's data carries none.
 - The title box says the figures are queries on Netlify Database, with a link to the SQL, and says which files the upload takes. The totals across shops wait until there are three. "Most made" is now "Most sent".
 - On phones, town names in the home-waters inset stay inside it, the degree labels along the top are thinned and keep clear of the zoom buttons, and there is room below the title box for Netlify's badge once the page is scrolled.
+- "The query that answered it" now shows both steps: the shape the language model filled in through AI Gateway (fixed options, no SQL, no numbers), then the SQL the database ran.
 
 - The chart zooms: + and − in its corner, a double-click, a trackpad or two-finger pinch, and a drag to move about once zoomed in. A plain scroll still scrolls the page, and one finger on a phone still scrolls until the chart is zoomed. Zoomed in, every town in view is named.
 - Point at a port of call (tap it on a phone, or tap its name) to see the town, how far it is, and each parcel's date and what was in it.

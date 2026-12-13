@@ -86,6 +86,9 @@ export interface AskReply {
   params?: (string | number)[]
   rows?: { label: string; parcels: number; items: number; miles: number; first: string }[]
   lit?: number[]
+  /** The query shape the model filled in, and which model it was. */
+  spec?: Record<string, unknown>
+  model?: string
   remembered: boolean
 }
 

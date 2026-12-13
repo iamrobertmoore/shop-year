@@ -730,6 +730,9 @@ async function ask(question: string) {
     const rows = r.rows ?? []
     type Row = (typeof rows)[number]
     const cols: [keyof Row, string][] = [['label', ''], ['parcels', 'parcels'], ['items', 'items'], ['miles', 'miles'], ['first', 'first']]
+    // The model's part, with the options it left unused taken out.
+    const used = Object.entries(r.spec ?? {}).filter(([k, v]) => v !== null && k !== 'answerable')
+    const shape = used.length ? JSON.stringify(Object.fromEntries(used), null, 2) : ''
     const params = (r.params ?? [])
       .map((p, i) => `<code>$${i + 1}</code> = <code>${esc(typeof p === 'string' ? `'${p}'` : String(p))}</code>`)
       .join(', ')
@@ -744,6 +747,9 @@ async function ask(question: string) {
       <details class="workings" id="ask-workings">
         <summary>The query that answered it</summary>
         <div class="workings-body">
+          ${shape ? `<p class="ask-step">First a language model${r.model ? ` (<code>${esc(r.model)}</code>)` : ''}, through Netlify AI Gateway, read the question and filled in this shape. It chose from fixed options and wrote no SQL and no numbers:</p>
+          <pre><code>${esc(shape)}</code></pre>
+          <p class="ask-step">Then the page built this query from the shape, and Netlify Database ran it:</p>` : ''}
           <pre><code>${esc(r.sql)}</code></pre>
           <p class="ask-params">${params}. The first value is this year's number, so the query can only read its parcels.</p>
           ${table}
