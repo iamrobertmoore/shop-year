@@ -1,6 +1,6 @@
 import type { Config, Context } from '@netlify/functions'
 import { createHash } from 'node:crypto'
-import { SLUG_RE, STORY_MODEL, envCap, errorResponse, jsonResponse, readQuestion, takeDailySlot } from '../lib/ai.ts'
+import { ASK_MODEL, SLUG_RE, envCap, errorResponse, jsonResponse, readQuestion, takeDailySlot } from '../lib/ai.ts'
 import {
   ASK_VERSION, MAX_QUESTION, UNANSWERABLE, answerFrom, litParcels, buildAskPrompt, buildAskQuery, cleanSpec, normaliseQuestion, type AskRow, type AskSpec,
 } from '../lib/ask.ts'
@@ -128,7 +128,7 @@ export default async (req: Request, context: Context) => {
     return errorResponse(503, 'The database could not answer that just now. Please try again.')
   }
   const lit = litParcels(spec, rows)
-  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, model: STORY_MODEL, sql, params, rows: rows.map(({ ids, ...r }) => r), lit, remembered }, 200, kept)
+  return jsonResponse({ answerable: true, answer: answerFrom(spec, rows), spec, model: ASK_MODEL, sql, params, rows: rows.map(({ ids, ...r }) => r), lit, remembered }, 200, kept)
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : 'unknown error')

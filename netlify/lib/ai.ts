@@ -5,6 +5,7 @@
  */
 import { getDatabase } from '@netlify/database'
 import { purgeCache } from '@netlify/functions'
+import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
 import { GoogleGenAI } from '@google/genai'
 import { ASK_SCHEMA, cleanSpec, type AskSpec } from './ask.ts'
@@ -54,7 +55,11 @@ export interface Story {
   names: Record<string, string>
 }
 
-export const STORY_MODEL = 'gpt-6-luna'
+/** The story is written once per year, so it gets the stronger writer. */
+export const STORY_MODEL = 'claude-opus-5-5'
+/** Used if the story model cannot be reached, and for reading questions, which must be quick. */
+export const FALLBACK_STORY_MODEL = 'gpt-6-luna'
+export const ASK_MODEL = 'gpt-6-luna'
 export const CARD_MODEL = 'gemini-3.1-flash-lite-image'
 /** Robert's own year: drawn once, never held back by the daily cap. */
 export const CAP_EXEMPT_SLUG = 'whitstable-2026'
@@ -273,8 +278,9 @@ Rules:
 - The page already prints the totals (parcels, items, miles, towns, countries), how many of each thing went out, the parcels in each month, the best seller and the town with most parcels. Never give any of those numbers, and never name the busiest or quietest months. Numbered notes on the chart mark the furthest parcel, the biggest parcel, the first parcel abroad and a town that ordered again; you may tell at most one of those, in your own words.
 - Open on the one moment a customer would find most surprising or human, and tell it as a small scene from the maker's side (what went, where to, how far or how long after). Then two or three more moments from the list. Never list parcels one after another, and use at most three dates in the whole story. Never mention parcels that could not be placed.
 - Name the home town at most once. Never write a sentence that only says what kinds of thing went out.
-- The voice, shown with a different shop's facts (for tone only; never copy them): "Two tea towels went 3,412 miles to Boston in January, the first parcel I sent out of the country. Bath ordered in March, and again in October, seven months later." Short sentences, each one a thing that happened.
-- Every sentence says a fact. Never comment on the facts or the data (nothing like "stood out", "looking back", "it was a year of", "across the seasons"); say the next fact instead.
+- The voice, shown with a different shop's facts (for tone only; never copy them): "Two tea towels went 3,412 miles to Boston in January, the first parcel I sent out of the country. Bath ordered in March, and again in October, seven months later, so someone there came back for more." Mostly short sentences, with the odd longer one that joins two facts with "and", "but" or "so".
+- Most sentences say a fact. Once or twice you may say plainly what a fact meant to you as the maker, as long as it follows from the fact itself (a town ordering again means someone came back; a first parcel abroad means the shop reached past its own country). Do this at most twice, never the same way twice, and never say how you felt about it. Never comment on the data or the year as a whole (nothing like "stood out", "looking back", "it was a year of", "across the seasons").
+- Leave out facts that say nothing on their own, such as how many things were in an ordinary parcel.
 - End the last paragraph with one short, plain sentence thanking the people who ordered.
 - Talk about kinds of thing, never about listings, and never mention that a thing was listed more than once.
 - No marketing words (for example: ${BANNED_WORDS.slice(0, 12).join(', ')}). No hashtags, no emoji.
@@ -734,35 +740,58 @@ export async function saveCard(id: AiYear['id'], key: string): Promise<void> {
 // ---------------------------------------------------------------------------------------------------------------
 // AI Gateway calls
 
-/** Ask the text model for the story: structured output first, one retry with the problems spelled out. */
+/** One reply from a story model, as text, held to the story's JSON schema where the model allows it. */
+async function askStoryModel(model: string, instructions: string, input: string, useSchema: boolean): Promise<string> {
+  if (model.startsWith('claude-')) {
+    const r = await new Anthropic().messages.create({
+      model,
+      max_tokens: 4000,
+      system: instructions,
+      messages: [{ role: 'user', content: input }],
+      ...(useSchema ? { output_config: { format: { type: 'json_schema' as const, schema: STORY_SCHEMA } } } : {}),
+    })
+    return r.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
+  }
+  const r = await new OpenAI().responses.create({
+    model,
+    instructions,
+    input,
+    ...(useSchema ? { text: { format: { type: 'json_schema' as const, name: 'shop_year_story', strict: true, schema: STORY_SCHEMA } } } : {}),
+  })
+  return r.output_text
+}
+
+/** Ask the text model for the story: structured output first, one retry with the problems spelled out.
+ *  If the story model cannot be reached at all, the fallback model writes it instead. */
 export async function writeStory(input: StoryInput): Promise<{ story: Story; model: string; attempts: number; raw: string[] }> {
   const prompt = buildStoryPrompt(input)
-  const openai = new OpenAI()
   const raw: string[] = []
+  let model = STORY_MODEL
   let useSchema = true
   let feedback = ''
   for (let attempt = 1; attempt <= 2; attempt++) {
     const strict = attempt === 1
     let text: string
     try {
-      const r = await openai.responses.create({
-        model: STORY_MODEL,
-        instructions: prompt.instructions,
-        input: feedback ? `${prompt.input}\n\n${feedback}` : prompt.input,
-        ...(useSchema ? { text: { format: { type: 'json_schema' as const, name: 'shop_year_story', strict: true, schema: STORY_SCHEMA } } } : {}),
-      })
-      text = r.output_text
+      text = await askStoryModel(model, prompt.instructions, feedback ? `${prompt.input}\n\n${feedback}` : prompt.input, useSchema)
     } catch (e) {
       // A gateway that will not take the schema gets the same request with the JSON asked for in words.
-      if (useSchema && attempt === 1 && e instanceof OpenAI.APIError && e.status === 400) {
+      if (useSchema && attempt === 1 && (e instanceof OpenAI.APIError || e instanceof Anthropic.APIError) && e.status === 400) {
         useSchema = false
+        attempt--
+        continue
+      }
+      if (model !== FALLBACK_STORY_MODEL && attempt === 1) {
+        console.error(`story model ${model} failed, using ${FALLBACK_STORY_MODEL}:`, e instanceof Error ? e.message : e)
+        model = FALLBACK_STORY_MODEL
+        attempt--
         continue
       }
       throw e
     }
     raw.push(text)
     const { story, problems } = cleanStory(parseJsonLoose(text), prompt, strict)
-    if (story) return { story, model: STORY_MODEL, attempts: attempt, raw }
+    if (story) return { story, model, attempts: attempt, raw }
     feedback = `Your last reply had these problems. Reply again with the full JSON, fixed:\n- ${problems.join('\n- ')}`
   }
   throw new Error('The model did not return a usable story after two tries.')
@@ -774,7 +803,7 @@ export async function readQuestion(prompt: { instructions: string; input: string
   for (const useSchema of [true, false]) {
     try {
       const r = await openai.responses.create({
-        model: STORY_MODEL,
+        model: ASK_MODEL,
         instructions: prompt.instructions,
         input: prompt.input,
         ...(useSchema ? { text: { format: { type: 'json_schema' as const, name: 'shop_year_question', strict: true, schema: ASK_SCHEMA } } } : {}),

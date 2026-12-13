@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ASK_MODEL, FALLBACK_STORY_MODEL, STORY_MODEL,
   BANNED_WORDS, STORY_INSTRUCTIONS, buildCardPrompt, buildStoryPrompt, cleanStory, envCap, fallbackName, limitWords,
   parseJsonLoose, plainName, plainText, statsFromLines, summariseItems, summariseTowns, yearMoments, type AiLine,
 } from '../netlify/lib/ai'
@@ -272,5 +273,12 @@ describe('yearMoments', () => {
     expect(usable).not.toContain('First parcel abroad')
     expect(STORY_INSTRUCTIONS).not.toContain('by hand')
     expect(STORY_INSTRUCTIONS).toContain('thanking the people who ordered')
+  })
+
+  it('writes the story with the stronger model, with the fast one behind it and for questions', () => {
+    expect(STORY_MODEL).toMatch(/^claude-/)
+    expect(FALLBACK_STORY_MODEL).not.toBe(STORY_MODEL)
+    expect(ASK_MODEL).toBe(FALLBACK_STORY_MODEL)
+    expect(STORY_INSTRUCTIONS).toContain('at most twice, never the same way twice, and never say how you felt')
   })
 })

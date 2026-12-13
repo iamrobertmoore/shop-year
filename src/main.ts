@@ -971,3 +971,23 @@ async function send(form: HTMLFormElement) {
     button.disabled = false
   }
 }
+
+// Phones: once "Try your own orders" has scrolled off the top, the bar at the foot of the screen offers it,
+// until the upload itself is on screen.
+{
+  const dock = document.getElementById('dock')
+  const cta = document.getElementById('dock-cta')
+  const primary = document.getElementById('primary')
+  const yours = document.getElementById('your-shop')
+  if (dock && cta && primary && yours && 'IntersectionObserver' in window) {
+    let above = false
+    let atUpload = false
+    const sync = () => {
+      const on = above && !atUpload
+      dock.classList.toggle('offer', on)
+      cta.tabIndex = on ? 0 : -1
+    }
+    new IntersectionObserver(([e]) => { above = !e.isIntersecting && e.boundingClientRect.top < 0; sync() }).observe(primary)
+    new IntersectionObserver(([e]) => { atUpload = e.isIntersecting; sync() }).observe(yours)
+  }
+}
