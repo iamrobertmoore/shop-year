@@ -4,12 +4,12 @@
 
 - The numbered notes on the chart are now the year's moments, worked out from the rows rather than written by the model: the furthest parcel, the first parcel abroad, the biggest parcel, and a town that ordered again months later. They show even while the story is being written.
 - A far course that ended under the title box (Costa Mesa, the furthest parcel of my year) now lifts the chart until it shows. A home-waters inset at the top of the chart sits below the zoom buttons, and a year that cannot be found hides them.
-- Each section says its own thing: the story leaves out what the chart's notes already say, and the notes on the chart no longer list the furthest and the biggest parcel a second time. The story is no longer told how the goods are made.
+- Each section says its own thing: the ledger no longer lists the furthest and the biggest parcel a second time, since they are numbered notes on the chart. The story is no longer told how the goods are made.
 - Once the year has played, a small line by the zoom buttons says the ports open; it goes once a port has been opened. The customer card is drawn a few seconds after the year plays even if nobody scrolls to it, the photos load with the page, and the gaps between sections are smaller.
 - A chart that spans the world no longer shrinks until the world shows twice. When a question's answer is a parcel under the title box (Melbourne, from the candle maker's North Carolina), the chart glides to bring it into open water.
-- The story opens on one moment from the year, gives none of the figures the page already prints and uses at most three dates. It is told from the orders, and its heading now says so. The model is no longer asked for notes, so the year's data carries none.
+- The story opens on one moment from the year (it may retell one of the chart's notes, in its own words), gives none of the ledger's totals and uses at most three dates. It is told from the orders, and its heading now says so. The model is no longer asked for notes, so the year's data carries none.
 - The title box says the figures are queries on Netlify Database, with a link to the SQL, and says which files the upload takes. The totals across shops wait until there are three. "Most made" is now "Most sent".
-- On phones, town names in the home-waters inset stay inside it, the degree labels along the top are thinned and keep clear of the zoom buttons, and there is room below the title box for Netlify's badge.
+- On phones, town names in the home-waters inset stay inside it, the degree labels along the top are thinned and keep clear of the zoom buttons, and there is room below the title box for Netlify's badge once the page is scrolled.
 
 - The chart zooms: + and − in its corner, a double-click, a trackpad or two-finger pinch, and a drag to move about once zoomed in. A plain scroll still scrolls the page, and one finger on a phone still scrolls until the chart is zoomed. Zoomed in, every town in view is named.
 - Point at a port of call (tap it on a phone, or tap its name) to see the town, how far it is, and each parcel's date and what was in it.

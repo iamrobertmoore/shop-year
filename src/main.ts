@@ -104,8 +104,9 @@ function fromApi(y: ApiYear): View {
   return { ...y, fromDatabase: true }
 }
 
+// A name the model already gave in the plural ("wax melts") is left as it is; "glass" still becomes "glasses".
 const plural = (w: string) =>
-  /(s|x|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`
+  /(ss|x|ch|sh|z)$/.test(w) ? `${w}es` : /s$/.test(w) ? w : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`
 
 function kinds(lines: PlacedLine[]) {
   const m = new Map<string, number>()
