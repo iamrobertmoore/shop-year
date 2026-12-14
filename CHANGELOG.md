@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 (14 December 2026, submitted to Netlify Unwrapped Track 2)
 
 - The numbered notes on the chart are now the year's moments, worked out from the rows rather than written by the model: the furthest parcel, the first parcel abroad, the biggest parcel, and a town that ordered again months later. They show even while the story is being written.
 - A far course that ended under the title box (Costa Mesa, the furthest parcel of my year) now lifts the chart until it shows. A home-waters inset at the top of the chart sits below the zoom buttons, and a year that cannot be found hides them.
