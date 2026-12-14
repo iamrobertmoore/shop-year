@@ -10,6 +10,11 @@
 - The story opens on one moment from the year (it may retell one of the chart's notes, in its own words), gives none of the ledger's totals and uses at most three dates. It is told from the orders, and its heading now says so. The model is no longer asked for notes, so the year's data carries none.
 - The title box says the figures are queries on Netlify Database, with a link to the SQL, and says which files the upload takes. The totals across shops wait until there are three. "Most made" is now "Most sent".
 - On phones, town names in the home-waters inset stay inside it, the degree labels along the top are thinned and keep clear of the zoom buttons, and there is room below the title box for Netlify's badge once the page is scrolled.
+- "Where did the parcels abroad go?" names every country and lights every parcel abroad. Before, it named only the country with the most and lit only its parcels. Other ranked answers now name the next few rows too.
+- The first screen says who it is for ("Your shop's year, from one orders export"), names the SQL that finds each town among 281,186 places, and makes "Ask a question" a button beside "Try your own orders".
+- The chart never zooms out so far that the world shows twice, and the cartouche is tighter on short laptop screens.
+- On phones, the bar at the foot of the screen offers "Map your orders" whenever the page's own button is off the screen, so it is on the first screen too.
+- The README drops the cross-shop total from its list, since it only shows once three real shops have made a year.
 - The story is written by a stronger model, Claude (`claude-opus-5-5`) through AI Gateway's Anthropic endpoint, held to the story's JSON schema. Questions stay on the faster `gpt-6-luna`, which also writes the story if the gateway can't reach Claude. The story may now say plainly, at most twice, what a fact meant to the maker (a town that ordered again means someone came back).
 - On phones, a bar in the chart's paper runs along the foot of the screen under Netlify's badge, so nothing on the page scrolls behind the badge. Once "Try your own orders" has scrolled away, the bar offers "Map your orders" on its left.
 - "The query that answered it" now shows both steps: the shape the language model filled in through AI Gateway (fixed options, no SQL, no numbers), then the SQL the database ran.

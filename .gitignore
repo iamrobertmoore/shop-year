@@ -14,3 +14,4 @@ dist/
 .impeccable/review/
 .impeccable/mocks/
 .claude/worktrees/
+deno.lock

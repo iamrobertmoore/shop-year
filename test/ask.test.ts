@@ -69,8 +69,15 @@ describe('answerFrom', () => {
   })
   it('says a tie as a tie', () => {
     expect(answerFrom(spec({ group: 'month', limit: 3 }), [row('January', 11), row('April', 11), row('May', 9)])).toBe(
-      'January had the most parcels: 11, level with April.',
+      'January had the most parcels: 11, level with April. Next: May (9).',
     )
+  })
+  it('lists every place abroad and lights them all', () => {
+    const rows = [row('United States', 7), row('Italy', 3), row('Netherlands', 3), row('Germany', 1), row('Ireland', 1), row('Switzerland', 1)]
+    expect(answerFrom(spec({ group: 'country', abroad: true, limit: 12 }), rows)).toBe(
+      'Of the parcels abroad, United States had the most parcels: 7. Next: Italy (3), Netherlands (3), Germany (1), Ireland (1) and Switzerland (1).',
+    )
+    expect(cleanSpec({ answerable: true, group: 'country', sort: 'parcels', direction: 'desc', limit: 5, abroad: true })?.limit).toBe(12)
   })
   it('names the furthest parcel with its date', () => {
     expect(answerFrom(spec({ group: 'parcel', sort: 'miles' }), [row('Costa Mesa, United States', 1, 6, 5497, '2026-05-02')])).toBe(
@@ -92,6 +99,9 @@ describe('answerFrom', () => {
 
 describe('litParcels', () => {
   const row = (label: string, parcels: number, ids: number[]) => ({ label, parcels, items: parcels, miles: 0, first: '2026-01-01', ids })
+  it('lights every place abroad when the question is about them all', () => {
+    expect(litParcels(spec({ group: 'country', abroad: true }), [row('United States', 7, [1, 2]), row('Italy', 3, [3]), row('Ireland', 1, [4])])).toEqual([1, 2, 3, 4])
+  })
   it('lights the top row and any row level with it', () => {
     expect(litParcels(spec({ group: 'town' }), [row('York', 2, [1, 2]), row('Leeds', 2, [3, 4]), row('Bath', 1, [5])])).toEqual([1, 2, 3, 4])
   })

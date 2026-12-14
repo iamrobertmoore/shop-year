@@ -972,8 +972,8 @@ async function send(form: HTMLFormElement) {
   }
 }
 
-// Phones: once "Try your own orders" has scrolled off the top, the bar at the foot of the screen offers it,
-// until the upload itself is on screen.
+// Phones: whenever "Try your own orders" is off the screen (below the first screen, or scrolled past), the bar at
+// the foot of the screen offers it, until the upload itself is on screen.
 {
   const dock = document.getElementById('dock')
   const cta = document.getElementById('dock-cta')
@@ -987,7 +987,8 @@ async function send(form: HTMLFormElement) {
       dock.classList.toggle('offer', on)
       cta.tabIndex = on ? 0 : -1
     }
-    new IntersectionObserver(([e]) => { above = !e.isIntersecting && e.boundingClientRect.top < 0; sync() }).observe(primary)
+    // The bar's own height is left out, so a button hidden behind the bar counts as off the screen.
+    new IntersectionObserver(([e]) => { above = !e.isIntersecting; sync() }, { rootMargin: '0px 0px -72px 0px' }).observe(primary)
     new IntersectionObserver(([e]) => { atUpload = e.isIntersecting; sync() }).observe(yours)
   }
 }

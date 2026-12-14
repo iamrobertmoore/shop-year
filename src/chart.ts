@@ -247,9 +247,13 @@ export class HarbourChart {
         const [x, y] = pr([p.lng, p.lat])!
         return x > box.x - 10 && x < box.x + box.w + 10 && y > box.y - 10 && y < box.y + box.h
       })
+      // Never so far that the world shows twice across the frame (a tall cartouche on a short screen).
+      const least = this.w / (2 * Math.PI)
       while (hidden(proj) && bottom < full) {
         bottom = Math.min(full, bottom + this.h * 0.03)
-        proj = fit()
+        const next = fit()
+        if (next.scale() < least) break
+        proj = next
       }
     }
     // On phones the inset overlays the chart: lift the world until no parcel ends underneath it.

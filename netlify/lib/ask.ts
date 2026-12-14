@@ -81,7 +81,8 @@ export function cleanSpec(raw: unknown): AskSpec | null {
     sort,
     direction: r.direction === 'asc' ? 'asc' : 'desc',
     // At least five rows, so the answer comes with its neighbours and a tie shows as a tie.
-    limit: group === 'none' ? 1 : Math.max(5, whole(r.limit, 1, 12) ?? 5),
+    // "Where did the parcels abroad go?" wants every place, not the top five.
+    limit: group === 'none' ? 1 : r.abroad === true && (group === 'country' || group === 'region' || group === 'town') ? 12 : Math.max(5, whole(r.limit, 1, 12) ?? 5),
     place: text(r.place),
     kind: text(r.kind),
     monthFrom,
@@ -193,8 +194,10 @@ export function litParcels(spec: AskSpec, rows: AskRow[]): number[] {
   if (!rows.length) return []
   const count = (r: AskRow) => (spec.sort === 'items' ? r.items : spec.sort === 'miles' ? r.miles : r.parcels)
   const top = rows[0]
-  const level = spec.group === 'none' || spec.group === 'parcel' || spec.sort === 'date' ? [top] : rows.filter((r) => count(r) === count(top))
-  return level.flatMap((r) => r.ids ?? [])
+  if (spec.group === 'none' || spec.group === 'parcel' || spec.sort === 'date') return top.ids ?? []
+  // A question about the places abroad is about all of them, so every row's parcels light up.
+  if (spec.abroad === true) return rows.flatMap((r) => r.ids ?? [])
+  return rows.filter((r) => count(r) === count(top)).flatMap((r) => r.ids ?? [])
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -253,7 +256,14 @@ export function answerFrom(spec: AskSpec, rows: AskRow[]): string {
   const shown = n(count(top))
   const level = rows.slice(1).filter((r) => count(r) === count(top)).map((r) => clipLabel(r.label))
   const tie = level.length ? `, level with ${level.slice(0, 3).join(' and ')}${level.length > 3 ? ' and more' : ''}` : ''
-  return `${of}${cap(top.label)} had the ${most ? 'fewest' : 'most'} ${spec.sort}: ${shown}${tie}.`
+  // The rows after the leader, so a list question gets its list: all of them for the places abroad, else up to four.
+  const rest = rows.slice(1 + level.length)
+  const next = spec.abroad === true ? rest : rest.slice(0, 4)
+  const each = (r: AskRow) => `${clipLabel(r.label)} (${n(count(r))}${spec.sort === 'miles' ? ' miles' : ''})`
+  const listed = next.length
+    ? ` Next: ${next.length === 1 ? each(next[0]) : `${next.slice(0, -1).map(each).join(', ')} and ${each(next[next.length - 1])}`}${rest.length > next.length ? ', and more' : ''}.`
+    : ''
+  return `${of}${cap(top.label)} had the ${most ? 'fewest' : 'most'} ${spec.sort}: ${shown}${tie}.${listed}`
 }
 
 export const UNANSWERABLE =
