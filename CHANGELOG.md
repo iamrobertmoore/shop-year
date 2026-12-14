@@ -10,6 +10,10 @@
 - The story opens on one moment from the year (it may retell one of the chart's notes, in its own words), gives none of the ledger's totals and uses at most three dates. It is told from the orders, and its heading now says so. The model is no longer asked for notes, so the year's data carries none.
 - The title box says the figures are queries on Netlify Database, with a link to the SQL, and says which files the upload takes. The totals across shops wait until there are three. "Most made" is now "Most sent".
 - On phones, town names in the home-waters inset stay inside it, the degree labels along the top are thinned and keep clear of the zoom buttons, and there is room below the title box for Netlify's badge once the page is scrolled.
+- The story is told as a small arc through the year, in date order: an early parcel, the furthest, a town that came back, the last parcel. Quiet spells come in only when nothing else is left.
+- "Where did the parcels abroad go?" is answered as places: "The 16 parcels abroad went to United States (7), Italy (3), ...".
+- "How these were worked out" says what it holds before it is opened: the number of SQL queries and their rows.
+- On phones, the bar offers "Map your orders" until the page's own button shows whole, not half behind the bar.
 - "Where did the parcels abroad go?" names every country and lights every parcel abroad. Before, it named only the country with the most and lit only its parcels. Other ranked answers now name the next few rows too.
 - The first screen says who it is for ("Your shop's year, from one orders export"), names the SQL that finds each town among 281,186 places, and makes "Ask a question" a button beside "Try your own orders".
 - The chart never zooms out so far that the world shows twice, and the cartouche is tighter on short laptop screens.

@@ -263,6 +263,11 @@ export function answerFrom(spec: AskSpec, rows: AskRow[]): string {
   const listed = next.length
     ? ` Next: ${next.length === 1 ? each(next[0]) : `${next.slice(0, -1).map(each).join(', ')} and ${each(next[next.length - 1])}`}${rest.length > next.length ? ', and more' : ''}.`
     : ''
+  // "Where did the parcels abroad go?" is answered as places, not as a ranking.
+  if (spec.abroad === true && !most && spec.sort === 'parcels' && (spec.group === 'country' || spec.group === 'region' || spec.group === 'town')) {
+    const all = rows.map((r) => `${clipLabel(r.label)} (${n(r.parcels)})`)
+    return `The ${plural(rows.reduce((t, r) => t + r.parcels, 0), 'parcel')} abroad went to ${all.length === 1 ? all[0] : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`}.`
+  }
   return `${of}${cap(top.label)} had the ${most ? 'fewest' : 'most'} ${spec.sort}: ${shown}${tie}.${listed}`
 }
 

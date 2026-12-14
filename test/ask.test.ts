@@ -75,7 +75,7 @@ describe('answerFrom', () => {
   it('lists every place abroad and lights them all', () => {
     const rows = [row('United States', 7), row('Italy', 3), row('Netherlands', 3), row('Germany', 1), row('Ireland', 1), row('Switzerland', 1)]
     expect(answerFrom(spec({ group: 'country', abroad: true, limit: 12 }), rows)).toBe(
-      'Of the parcels abroad, United States had the most parcels: 7. Next: Italy (3), Netherlands (3), Germany (1), Ireland (1) and Switzerland (1).',
+      'The 16 parcels abroad went to United States (7), Italy (3), Netherlands (3), Germany (1), Ireland (1) and Switzerland (1).',
     )
     expect(cleanSpec({ answerable: true, group: 'country', sort: 'parcels', direction: 'desc', limit: 5, abroad: true })?.limit).toBe(12)
   })

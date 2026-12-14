@@ -408,6 +408,8 @@ function renderWorkings(v: View, failed = false) {
     body.innerHTML = `<p class="waiting">The database did not answer just now, so the figures above come from a copy of the same rows. Open this again in a minute to see the queries run.</p>`
     return
   }
+  const summary = $('workings').querySelector('summary')
+  if (summary) summary.textContent = `How these were worked out: ${v.workings.length} SQL queries on Netlify Database, with the rows they returned`
   const cell = (x: unknown) => (x === null || x === undefined ? '' : typeof x === 'number' ? nf.format(Math.round(x * 10) / 10) : String(x))
   body.innerHTML =
     `<p class="workings-lead">These ${nf.format(v.stats.parcels)} parcels are rows in a Postgres table on Netlify Database. Each figure above is the answer to one of these queries, run against those rows.</p>` +
@@ -987,8 +989,8 @@ async function send(form: HTMLFormElement) {
       dock.classList.toggle('offer', on)
       cta.tabIndex = on ? 0 : -1
     }
-    // The bar's own height is left out, so a button hidden behind the bar counts as off the screen.
-    new IntersectionObserver(([e]) => { above = !e.isIntersecting; sync() }, { rootMargin: '0px 0px -72px 0px' }).observe(primary)
+    // The bar's own height is left out, and the button must show whole, so one half behind the bar counts as off the screen.
+    new IntersectionObserver(([e]) => { above = e.intersectionRatio < 0.99; sync() }, { rootMargin: '0px 0px -72px 0px', threshold: [0, 0.5, 0.99, 1] }).observe(primary)
     new IntersectionObserver(([e]) => { atUpload = e.isIntersecting; sync() }).observe(yours)
   }
 }
